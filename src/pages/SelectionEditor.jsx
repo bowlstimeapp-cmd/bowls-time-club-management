@@ -667,7 +667,8 @@ export default function SelectionEditor() {
 
       const existingBooking = existingBookings.find(
         (b) => b.rink_number === rinkNum &&
-        b.start_time === slotStart &&
+        b.start_time < slotEnd &&
+        b.end_time > slotStart &&
         getBookingGreen(b, club) === green &&
         b.status !== 'cancelled' &&
         b.status !== 'rejected'
@@ -692,10 +693,10 @@ export default function SelectionEditor() {
         // Find a suggested free rink at the same time
         const usedRinksAtTime = new Set([
         ...existingBookings.
-        filter((b) => b.start_time === slotStart && getBookingGreen(b, club) === green && b.status !== 'cancelled' && b.status !== 'rejected').
+        filter((b) => b.start_time < slotEnd && b.end_time > slotStart && getBookingGreen(b, club) === green && b.status !== 'cancelled' && b.status !== 'rejected').
         map((b) => b.rink_number),
         ...proposedSlots.
-        filter((s) => s.startTime === slotStart && s.rink !== rinkNum).
+        filter((s) => s.startTime < slotEnd && s.endTime > slotStart && s.rink !== rinkNum).
         map((s) => s.rink)]
         );
         const suggestedRink = allRinks.find((r) => !usedRinksAtTime.has(r)) || null;
