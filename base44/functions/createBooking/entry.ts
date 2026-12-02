@@ -1,15 +1,15 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { resolveGreen, greenConfig, greensClash, isDualGreens } from '../../shared/rinkConfig.ts';
 import { hasElevatedSelectorAccess } from '../../shared/selectionElevation.ts';
 
-Deno.serve(async (req) => {
+export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
+    const user = await base44.auth.me().catch((error) => error.status === 401 ? null : Promise.reject(error));
 
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const body = await req.json();
+    const body = await req.json().catch(() => ({}));
     const { club_id, rink_number, date, start_time, end_time, competition_type, competition_other, booking_format, notes, rollup_members, booker_name, booker_email, green_type, selection_id } = body;
 
     if (!club_id || !rink_number || !date || !start_time || !end_time) {
@@ -102,8 +102,9 @@ Deno.serve(async (req) => {
     // approved, exactly like a club selector — until the end of match day.
     let elevatedSelector = false;
     if (selection_id) {
-      const { items: selections } = await base44.asServiceRole.entities.TeamSelection.filter(
-        { id: selection_id, club_id }, { limit: 1 }
+      // Use the array-returning signature supported by this SDK version.
+      const selections = await base44.asServiceRole.entities.TeamSelection.filter(
+        { id: selection_id, club_id }, '-created_date', 1
       );
       elevatedSelector = hasElevatedSelectorAccess(selections[0], user.email);
     }
@@ -134,4 +135,4 @@ Deno.serve(async (req) => {
     console.error('createBooking error:', error);
     return Response.json({ error: error.message }, { status: 500 });
   }
-});
+}

@@ -38,6 +38,7 @@ import TopClubOutdoorSelectionGrid from '@/components/selection/TopClubOutdoorSe
 import Fantastic5sSelectionGrid from '@/components/selection/Fantastic5sSelectionGrid';
 import InfoTooltip from '@/components/InfoTooltip';
 import RinkClashModal from '@/components/booking/RinkClashModal';
+import SelectionBookingStatus from '@/components/selection/SelectionBookingStatus';
 import GreenSelector from '@/components/booking/GreenSelector';
 import { getRinkConfig, getGreenTypes, isDualGreens, getBookingGreen } from '@/lib/rinkConfig';
 
@@ -90,6 +91,8 @@ export default function SelectionEditor() {
   const [awayCaptainEmail, setAwayCaptainEmail] = useState('');
   const [clashModalOpen, setClashModalOpen] = useState(false);
   const [clashData, setClashData] = useState({ clashes: [], nonClashingBookings: [] });
+  const [isBookingRinks, setIsBookingRinks] = useState(false);
+  const [bookingFeedback, setBookingFeedback] = useState(null);
   const [sendSmsNotification, setSendSmsNotification] = useState(false);
   const [republishModalOpen, setRepublishModalOpen] = useState(false);
   const [showRinksOnScorecards, setShowRinksOnScorecards] = useState(true);
@@ -303,7 +306,13 @@ export default function SelectionEditor() {
   });
 
   const createBookingMutation = useMutation({
-    mutationFn: (data) => base44.functions.invoke('createBooking', { ...data, clubId, selection_id: selectionId }),
+    mutationFn: async (data) => {
+      const response = await base44.functions.invoke('createBooking', { ...data, clubId, selection_id: selectionId });
+      if (!response.data?.success || !response.data?.booking?.id) {
+        throw new Error(response.data?.error || 'The booking was not saved. Please try again.');
+      }
+      return response.data.booking;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['bookings'] });
     }
@@ -634,6 +643,10 @@ export default function SelectionEditor() {
   };
 
   const reportBookingResult = (created, failures) => {
+    const message = failures.length > 0
+      ? `${created.length} booking(s) created. ${failures.length} failed: ${failures[0].message}`
+      : created.length > 0 ? `${created.length} booking(s) created for the match` : 'No bookings were created';
+    setBookingFeedback({ type: failures.length > 0 || created.length === 0 ? 'error' : 'success', message });
     if (created.length > 0) {
       toast.success(`${created.length} booking(s) created for the match`);
     }
@@ -646,11 +659,18 @@ export default function SelectionEditor() {
   };
 
   const handleBookRinks = async () => {
-    if (!competition || selectedRinks.length === 0 || !matchStartTime || !matchEndTime) {
-      toast.error('Please fill in all match details first');
+    if (isBookingRinks) return;
+    if (!competition || selectedRinks.length === 0 || !matchStartTime || !matchEndTime || !matchDate || !user || !club) {
+      setBookingFeedback({ type: 'error', message: 'Please fill in all match details and wait for the club to finish loading.' });
       return;
     }
-
+    if (matchEndTime <= matchStartTime) {
+      setBookingFeedback({ type: 'error', message: 'The end time must be after the start time.' });
+      return;
+    }
+    setBookingFeedback(null);
+    setIsBookingRinks(true);
+    try {
     // Generate sessions based on club's custom sessions (if enabled) or session_duration.
     // Mirrors the server-side generateSessions logic in fixtureHelpers.ts so that
     // clubs with custom session grids (e.g. 10:00-12:00, 12:00-13:00, 13:00-14:00)
@@ -680,7 +700,7 @@ export default function SelectionEditor() {
     const sessions = generateRinkSessions(matchStartTime, matchEndTime, greenSettings);
 
     if (sessions.length === 0) {
-      toast.error('These times do not match any of the club\'s sessions');
+      setBookingFeedback({ type: 'error', message: "These times do not match any of the club's sessions." });
       return;
     }
 
@@ -752,6 +772,11 @@ export default function SelectionEditor() {
       setClashData({ clashes, nonClashingBookings });
       setClashModalOpen(true);
     }
+    } catch (error) {
+      setBookingFeedback({ type: 'error', message: error?.response?.data?.error || error.message || 'Could not book rinks.' });
+    } finally {
+      setIsBookingRinks(false);
+    }
   };
 
   const handleClashProceed = async (bookingsToCreate) => {
@@ -760,15 +785,24 @@ export default function SelectionEditor() {
       setClashModalOpen(false);
       return;
     }
-    const { created, failures } = await createBookingsOneByOne(bookingsToCreate);
-    queryClient.invalidateQueries({ queryKey: ['bookings', clubId, matchDate] });
-    // Reflect any rink changes made in the clash modal back to the Select Rinks checkboxes
-    if (created.length > 0) {
-      const bookedRinks = [...new Set(created.map((b) => b.rink_number))].sort((a, b) => a - b);
-      setSelectedRinks(bookedRinks);
+    if (isBookingRinks) return;
+    setIsBookingRinks(true);
+    setBookingFeedback(null);
+    try {
+      const { created, failures } = await createBookingsOneByOne(bookingsToCreate);
+      queryClient.invalidateQueries({ queryKey: ['bookings', clubId, matchDate] });
+      // Reflect any rink changes made in the clash modal back to the Select Rinks checkboxes
+      if (created.length > 0) {
+        const bookedRinks = [...new Set(created.map((b) => b.rink_number))].sort((a, b) => a - b);
+        setSelectedRinks(bookedRinks);
+      }
+      reportBookingResult(created, failures);
+      setClashModalOpen(false);
+    } catch (error) {
+      setBookingFeedback({ type: 'error', message: error?.response?.data?.error || error.message || 'Could not book rinks.' });
+    } finally {
+      setIsBookingRinks(false);
     }
-    reportBookingResult(created, failures);
-    setClashModalOpen(false);
   };
 
   const handleSelectionChange = (position, memberEmail, member) => {
@@ -1500,15 +1534,16 @@ export default function SelectionEditor() {
                     variant="outline"
                     className="w-full"
                     onClick={handleBookRinks}
-                    disabled={createBookingMutation.isPending || selectedRinks.length === 0}>
+                    disabled={isBookingRinks || selectedRinks.length === 0 || !user || !club}>
                     
-                      {createBookingMutation.isPending ?
+                      {isBookingRinks ?
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" /> :
 
                     <CalendarPlus className="w-4 h-4 mr-2" />
                     }
-                      Book Rinks for Match
+                      {isBookingRinks ? 'Booking rinks...' : 'Book Rinks for Match'}
                     </Button>
+                    <SelectionBookingStatus feedback={bookingFeedback} />
                   </>
                 }
 
@@ -1721,7 +1756,7 @@ export default function SelectionEditor() {
         club={club}
         onProceed={handleClashProceed}
         onClose={() => setClashModalOpen(false)}
-        isLoading={createBookingMutation.isPending} />
+        isLoading={isBookingRinks} />
       
     </div>);
 
