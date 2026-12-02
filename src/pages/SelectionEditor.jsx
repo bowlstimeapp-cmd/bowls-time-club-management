@@ -613,6 +613,38 @@ export default function SelectionEditor() {
     }
   };
 
+  // Create the match's bookings one at a time. A parallel burst of invokes gets
+  // throttled and any single rejection silently aborted the whole batch, so the
+  // match ended up with no bookings and no message for the user.
+  const createBookingsOneByOne = async (bookings) => {
+    const created = [];
+    const failures = [];
+    for (const booking of bookings) {
+      try {
+        await createBookingMutation.mutateAsync(booking);
+        created.push(booking);
+      } catch (err) {
+        failures.push({
+          booking,
+          message: err?.response?.data?.error || err?.data?.error || err?.message || 'Booking failed',
+        });
+      }
+    }
+    return { created, failures };
+  };
+
+  const reportBookingResult = (created, failures) => {
+    if (created.length > 0) {
+      toast.success(`${created.length} booking(s) created for the match`);
+    }
+    if (failures.length > 0) {
+      toast.error(`${failures.length} booking(s) failed: ${failures[0].message}`);
+    }
+    if (created.length === 0 && failures.length === 0) {
+      toast.error('No bookings were created');
+    }
+  };
+
   const handleBookRinks = async () => {
     if (!competition || selectedRinks.length === 0 || !matchStartTime || !matchEndTime) {
       toast.error('Please fill in all match details first');
@@ -646,6 +678,11 @@ export default function SelectionEditor() {
     const green = activeRinkGreen;
     const greenSettings = activeRinkConfig;
     const sessions = generateRinkSessions(matchStartTime, matchEndTime, greenSettings);
+
+    if (sessions.length === 0) {
+      toast.error('These times do not match any of the club\'s sessions');
+      return;
+    }
 
     const bookerName = `${competition}${matchName ? ` vs ${matchName}` : ''}`;
     const rinkCount = activeRinkCount;
@@ -708,8 +745,9 @@ export default function SelectionEditor() {
     }
 
     if (clashes.length === 0) {
-      await Promise.all(nonClashingBookings.map((b) => createBookingMutation.mutateAsync(b)));
-      toast.success(`${nonClashingBookings.length} booking(s) created for the match`);
+      const { created, failures } = await createBookingsOneByOne(nonClashingBookings);
+      queryClient.invalidateQueries({ queryKey: ['bookings', clubId, matchDate] });
+      reportBookingResult(created, failures);
     } else {
       setClashData({ clashes, nonClashingBookings });
       setClashModalOpen(true);
@@ -722,12 +760,14 @@ export default function SelectionEditor() {
       setClashModalOpen(false);
       return;
     }
-    await Promise.all(bookingsToCreate.map((b) => createBookingMutation.mutateAsync(b)));
+    const { created, failures } = await createBookingsOneByOne(bookingsToCreate);
     queryClient.invalidateQueries({ queryKey: ['bookings', clubId, matchDate] });
-    toast.success(`${bookingsToCreate.length} booking(s) created`);
     // Reflect any rink changes made in the clash modal back to the Select Rinks checkboxes
-    const bookedRinks = [...new Set(bookingsToCreate.map((b) => b.rink_number))].sort((a, b) => a - b);
-    setSelectedRinks(bookedRinks);
+    if (created.length > 0) {
+      const bookedRinks = [...new Set(created.map((b) => b.rink_number))].sort((a, b) => a - b);
+      setSelectedRinks(bookedRinks);
+    }
+    reportBookingResult(created, failures);
     setClashModalOpen(false);
   };
 
