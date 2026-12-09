@@ -1,26 +1,28 @@
 import React, { useState } from 'react';
 import { Star } from 'lucide-react';
-import FixtureInterestButton from '@/components/fixtures/FixtureInterestButton';
+import FixtureAvailabilityButtons from '@/components/fixtures/FixtureAvailabilityButtons';
 import FixtureSignUpDialog from '@/components/fixtures/FixtureSignUpDialog';
 import { memberMatchesFixtureGender, fixtureGenderLabel } from '@/lib/fixtureGender';
 
 /**
- * The "Interested" cell of one fixture row.
- * Members get the availability star while the fixture is broadcast and upcoming;
- * admins and selectors get the count, a broadcast badge and the full sign-up list.
+ * The availability cell of one fixture row.
+ * Members get Available / Unavailable controls while the fixture is broadcast and
+ * upcoming; admins and selectors get the available count and the full lists.
  */
 export default function FixtureSignUpCell({
   fixture,
   competitionName,
   interests = [],
   canSeeAll,
-  iAmInterested,
+  myStatus,
+  myPreferredPosition,
   isPast,
-  onToggle,
+  onChange,
   memberGender,
 }) {
   const [showList, setShowList] = useState(false);
   const isBroadcast = fixture.broadcast === true;
+  const available = interests.filter((i) => i.status !== 'unavailable');
 
   if (!canSeeAll) {
     if (isBroadcast && !isPast) {
@@ -32,7 +34,14 @@ export default function FixtureSignUpCell({
           </span>
         );
       }
-      return <FixtureInterestButton interested={iAmInterested} onToggle={onToggle} disabled={isPast} />;
+      return (
+        <FixtureAvailabilityButtons
+          status={myStatus}
+          preferredPosition={myPreferredPosition}
+          onChange={(status, position) => onChange(status, position)}
+          disabled={isPast}
+        />
+      );
     }
     return (
       <span className="text-xs text-gray-400">{isPast ? 'Closed' : 'Not open for sign-up'}</span>
@@ -45,16 +54,16 @@ export default function FixtureSignUpCell({
         type="button"
         onClick={() => setShowList(true)}
         className="w-full min-h-[44px] rounded-lg px-2 py-1.5 -mx-2 text-left hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-        title="See who wants to play"
+        title="See who is available"
       >
         <div className="flex items-center gap-1.5 text-sm font-medium text-gray-700">
           <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
-          {interests.length}
+          {available.length}
         </div>
-        {interests.length > 0 && (
+        {available.length > 0 && (
           <p className="text-xs text-gray-500 max-w-[14rem]">
-            {interests.slice(0, 3).map(i => i.member_name).join(', ')}
-            {interests.length > 3 ? ` +${interests.length - 3} more` : ''}
+            {available.slice(0, 3).map((i) => i.member_name).join(', ')}
+            {available.length > 3 ? ` +${available.length - 3} more` : ''}
           </p>
         )}
         <span className={`mt-1 inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${

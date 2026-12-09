@@ -1,0 +1,32 @@
+{
+  "name": "ClubSquad",
+  "type": "object",
+  "properties": {
+    "club_id": {
+      "type": "string",
+      "description": "Reference to the club"
+    },
+    "name": {
+      "type": "string",
+      "description": "Squad name, e.g. 'Saturday Fours'"
+    },
+    "member_ids": {
+      "type": "array",
+      "default": [],
+      "description": "ClubMembership ids of the members in this squad",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "club_id",
+    "name"
+  ],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

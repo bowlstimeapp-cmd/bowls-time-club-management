@@ -68,6 +68,10 @@
         "draft",
         "published"
       ],
+      "enumColors": [
+        "gray",
+        "green"
+      ],
       "default": "draft",
       "description": "Whether the selection is visible to members"
     },
@@ -85,7 +89,7 @@
     },
     "friendly_location": {
       "type": "string",
-      "description": "Home/Away venue for Friendly and Fantastic 5s matches"
+      "description": "Home/away venue for Friendly and Fantastic 5s matches"
     },
     "friendly_num_rinks": {
       "type": "number",
@@ -98,7 +102,7 @@
     "prediction_enabled": {
       "type": "boolean",
       "default": false,
-      "description": "Whether this match is included in Score Prediction"
+      "description": "Whether the team is included in Score Prediction"
     },
     "prediction_reopen_until": {
       "type": "string",
@@ -130,6 +134,10 @@
         "squad",
         "named"
       ],
+      "enumColors": [
+        "gray",
+        "blue"
+      ],
       "default": "squad",
       "description": "Squad mode shows 'Reserves from squad'; named mode lists up to 5 named reserves"
     },
@@ -137,7 +145,7 @@
       "type": "array",
       "default": [],
       "maxItems": 5,
-      "description": "Named reserves (max 5) \u2014 NOT players; ignored by scorecards, live scoring, predictions, Elo and accolades",
+      "description": "Named reserves (max 5) \u2014 NOT players; ignored by scorecards, live scoring, live predictions, Elo and accolades",
       "items": {
         "type": "object",
         "properties": {
@@ -208,7 +216,7 @@
     "additional_live_scorers": {
       "type": "array",
       "default": [],
-      "description": "Members given live scoring access to THIS selection only, until the end of match day. ClubMembership.role is never changed.",
+      "description": "Members given live scoring access to this selection only, until the end of match day. ClubMembership.role is never changed.",
       "items": {
         "type": "object",
         "properties": {

@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Users, Clock, Calendar, AlertTriangle, ArrowLeft, CheckCircle,
-  ShieldAlert, LayoutDashboard, Mail, XCircle
+  ShieldAlert, LayoutDashboard, Mail, XCircle, BarChart3
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -335,6 +335,13 @@ export default function AdminDashboard() {
               {club && <p className="text-xs text-gray-500 mt-0.5">{club.name}</p>}
             </div>
           </div>
+          <Link
+            to={createPageUrl('SelectionReport') + `?clubId=${clubId}`}
+            className="ml-auto inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+          >
+            <BarChart3 className="w-4 h-4 text-emerald-600" />
+            Selection Report
+          </Link>
         </div>
       </div>
 

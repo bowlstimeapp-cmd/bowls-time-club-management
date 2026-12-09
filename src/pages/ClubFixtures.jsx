@@ -62,7 +62,7 @@ export default function ClubFixtures() {
   const isSelector = membership?.role === 'selector' || isClubAdmin;
   const competitionMap = useMemo(() => { const map = {}; allCompetitions.forEach(c => { map[c.id] = c; }); return map; }, [allCompetitions]);
 
-  const { interests, canSeeAll, toggle } = useFixtureInterests(clubId);
+  const { interests, canSeeAll, setInterest } = useFixtureInterests(clubId);
 
   const interestsByFixture = useMemo(() => {
     const map = {};
@@ -143,7 +143,7 @@ export default function ClubFixtures() {
                 const comp = competitionMap[fixture.competition_id];
                 const genderValue = fixtureGender(fixture.gender);
                 const rowInterests = interestsByFixture[fixture.id] || [];
-                const iAmInterested = rowInterests.some(i => i.user_email === user.email);
+                const myRecord = rowInterests.find(i => i.user_email === user.email);
                 const isPast = fixture.date < today;
                 const linkedSelection = selectionByFixture[fixture.id];
                 return (
@@ -176,9 +176,10 @@ export default function ClubFixtures() {
                         competitionName={comp?.name}
                         interests={rowInterests}
                         canSeeAll={canSeeAll}
-                        iAmInterested={iAmInterested}
+                        myStatus={myRecord?.status || null}
+                        myPreferredPosition={myRecord?.preferred_position || null}
                         isPast={isPast}
-                        onToggle={() => toggle(fixture.id)}
+                        onChange={(status, position) => setInterest(fixture.id, status, position)}
                         memberGender={membership?.gender}
                       />
                     </td>

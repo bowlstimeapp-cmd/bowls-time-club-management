@@ -30,6 +30,7 @@ import {
   Archive,
   Settings,
   History,
+  BarChart3,
 } from 'lucide-react';
 import { format, parseISO, isAfter, startOfDay } from 'date-fns';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
@@ -43,6 +44,7 @@ import SelectionColourSettings from '@/components/selection/SelectionColourSetti
 import SelectionAuditLogDialog from '@/components/selection/SelectionAuditLogDialog';
 import AssignedMatchesCard from '@/components/selection/AssignedMatchesCard';
 import useClubCompetitions from '@/hooks/useClubCompetitions';
+import ClubSquadsDialog from '@/components/selection/ClubSquadsDialog';
 
 export default function Selection() {
   const [searchParams] = useSearchParams();
@@ -60,6 +62,7 @@ export default function Selection() {
   const tourLiveScoreBtnRef = useRef(null);
   const [adminAvailabilitySelection, setAdminAvailabilitySelection] = useState(null);
   const [auditLogOpen, setAuditLogOpen] = useState(false);
+  const [squadsOpen, setSquadsOpen] = useState(false);
 
   // Auto-advance from step 16 → 17 after a moment (user is already on Selection)
   useEffect(() => {
@@ -232,6 +235,7 @@ export default function Selection() {
 
   const isSelector = membership?.role === 'selector' || membership?.role === 'admin';
   const isAdmin = membership?.role === 'admin';
+  const isSA = isSelector || user?.role === 'admin';
   const competitionColours = club?.selection_competition_colours || {};
 
   // Auto-archive selections where match_date has passed (run once after data loads, selectors only)
@@ -342,8 +346,18 @@ export default function Selection() {
               {club?.name} • View team selections and set your availability
             </p>
           </div>
-          {isSelector && (
+          {isSA && (
             <div className="flex items-center gap-2 flex-wrap">
+              <Button variant="outline" onClick={() => setSquadsOpen(true)}>
+                <Users className="w-4 h-4 mr-2" />
+                Squads
+              </Button>
+              <Link to={createPageUrl('SelectionReport') + `?clubId=${clubId}`}>
+                <Button variant="outline">
+                  <BarChart3 className="w-4 h-4 mr-2" />
+                  Selection Report
+                </Button>
+              </Link>
               <Button variant="outline" onClick={() => setAuditLogOpen(true)}>
                 <History className="w-4 h-4 mr-2" />
                 Audit Log
@@ -620,6 +634,13 @@ export default function Selection() {
           </Tabs>
         </motion.div>
       </div>
+
+      <ClubSquadsDialog
+        open={squadsOpen}
+        onOpenChange={setSquadsOpen}
+        clubId={clubId}
+        members={members}
+      />
 
       {/* Colour Settings Modal */}
       <SelectionColourSettings

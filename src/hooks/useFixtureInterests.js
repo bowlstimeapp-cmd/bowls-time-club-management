@@ -3,9 +3,10 @@ import { base44 } from '@/api/base44Client';
 import { toast } from 'sonner';
 
 /**
- * Fixture interest for a club.
- * Members get only their own interest records back; club admins and selectors
- * get everyone's, each with the member's display name.
+ * Fixture availability for a club.
+ * Members get only their own records back; club admins and selectors get
+ * everyone's, each with the member's display name.
+ * Records carry status ('available' | 'unavailable') and preferred_position.
  */
 export default function useFixtureInterests(clubId) {
   const queryClient = useQueryClient();
@@ -19,28 +20,33 @@ export default function useFixtureInterests(clubId) {
     enabled: !!clubId,
   });
 
-  const toggle = async (fixtureId) => {
+  const setInterest = async (fixtureId, status, preferredPosition = null) => {
     try {
       const res = await base44.functions.invoke('toggleFixtureInterest', {
         club_id: clubId,
         fixture_id: fixtureId,
+        status,
+        preferred_position: status === 'available' ? preferredPosition : null,
       });
       if (res.data?.error) {
         toast.error(res.data.error);
-        return null;
+        return false;
       }
       queryClient.invalidateQueries({ queryKey: ['fixtureInterests', clubId] });
-      return res.data.interested;
+      return true;
     } catch (error) {
-      toast.error(error.response?.data?.error || 'Could not update your interest');
-      return null;
+      toast.error(error.response?.data?.error || 'Could not update your availability');
+      return false;
     }
   };
 
+  const interests = data?.interests || [];
+
   return {
-    interests: data?.interests || [],
+    interests,
+    availableInterests: interests.filter((i) => i.status !== 'unavailable'),
     canSeeAll: !!data?.can_see_all,
     isLoading,
-    toggle,
+    setInterest,
   };
 }

@@ -4,6 +4,9 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Search, User, ChevronDown, Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useFixtureAvailability } from '@/components/selection/FixtureAvailabilityContext';
+
+const positionLabel = (value) => (value === 'skip' ? 'Skip' : value);
 
 export default function SearchableMemberSelect({
   members,
@@ -19,6 +22,8 @@ export default function SearchableMemberSelect({
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
+  // Availability the member recorded for the linked fixture (NA / preferred position)
+  const fixtureAvailability = useFixtureAvailability();
 
   const filteredMembers = search.trim()
     ? members.filter(m => getMemberName(m).toLowerCase().includes(search.toLowerCase()))
@@ -72,6 +77,8 @@ export default function SearchableMemberSelect({
           ) : filteredMembers.map(member => {
             const available = isAvailableFn(member.user_email, positionKey);
             const unavailableDate = isUnavailableOnDateFn(member.user_email);
+            const fixtureStatus = fixtureAvailability?.statusByEmail?.get(member.user_email);
+            const preferred = fixtureAvailability?.preferredByEmail?.get(member.user_email);
             return (
               <button
                 key={member.id}
@@ -83,13 +90,19 @@ export default function SearchableMemberSelect({
                 onClick={() => available && handleSelect(member)}
                 disabled={!available}
               >
-                {unavailableDate ? (
-                  <span className="text-red-500 font-bold text-xs w-5 flex-shrink-0">NA</span>
+                {fixtureAvailability?.statusByEmail?.get(member.user_email) === 'unavailable' || isUnavailableOnDateFn(member.user_email) ? (
+                  <span className="text-red-600 font-bold text-xs w-5 flex-shrink-0">NA</span>
                 ) : (
                   <User className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
                 )}
                 <span className="truncate">
                   {getMemberName(member)}
+                  {fixtureAvailability?.statusByEmail?.get(member.user_email) === 'available' &&
+                    fixtureAvailability?.preferredByEmail?.get(member.user_email) && (
+                      <span className="ml-1 text-xs font-medium text-emerald-700">
+                        Pref: {positionLabel(fixtureAvailability.preferredByEmail.get(member.user_email))}
+                      </span>
+                    )}
                   {!available && <span className="text-xs text-gray-400 ml-1">(selected)</span>}
                 </span>
                 {interestedEmails?.has(member.user_email) && (

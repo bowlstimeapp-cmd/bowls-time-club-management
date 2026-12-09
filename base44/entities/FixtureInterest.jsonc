@@ -8,11 +8,40 @@
     },
     "fixture_id": {
       "type": "string",
-      "description": "Reference to the ClubFixture the member is interested in"
+      "description": "Reference to the ClubFixture the member is responding to"
     },
     "user_email": {
       "type": "string",
-      "description": "Email of the member who is interested in playing"
+      "description": "Email of the member responding to the fixture"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "available",
+        "unavailable"
+      ],
+      "enumColors": [
+        "green",
+        "red"
+      ],
+      "default": "available",
+      "description": "Whether the member is available for this fixture. A missing value means available."
+    },
+    "preferred_position": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3",
+        "skip"
+      ],
+      "enumColors": [
+        "blue",
+        "blue",
+        "blue",
+        "gray"
+      ],
+      "description": "Optional preferred position the member would like to play (1, 2, 3 or skip). Cleared when the member is unavailable"
     }
   },
   "required": [

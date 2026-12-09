@@ -3,6 +3,7 @@ import {
   repointField,
   repointReserves,
   repointTournaments,
+  repointSquadMemberships,
 } from '../../shared/memberEmailHelpers.ts';
 
 // ---------------------------------------------------------------------------
@@ -112,6 +113,8 @@ export default async function(req) {
       repointField(sr, 'ScorePrediction', 'user_email', sourceEmail, targetEmail, clubId, true),
       // ClubTournament (players, player_teams, bracket) — special handling
       repointTournaments(sr, clubId, sourceEmail, targetEmail),
+      // ClubSquad.member_ids — swap the source membership id for the target's
+      repointSquadMemberships(sr, clubId, sourceMembership.id, targetMembership.id),
     ];
 
     // ── Unavailability handling — conditional on migrateFields.unavailability ──

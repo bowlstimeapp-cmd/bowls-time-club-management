@@ -66,6 +66,7 @@ Deno.serve(async (req) => {
       'TeamBoardPost',
       'ClubAccolade',
       'ClubAccoladeAssignment',
+      'ClubSquad',
     ];
 
     for (const entityName of entities) {

@@ -114,6 +114,26 @@ export async function repointReserves(sr, clubId, sourceEmail, targetEmail) {
   }
 }
 
+// Helper: repoint a member's ClubMembership id inside ClubSquad.member_ids.
+// Squads store membership ids, so a merge must swap the source id for the target id.
+export async function repointSquadMemberships(sr, clubId, sourceMembershipId, targetMembershipId) {
+  const key = 'ClubSquad';
+  try {
+    const squads = await sr.entities.ClubSquad.filter({ club_id: clubId });
+    let count = 0;
+    for (const squad of squads) {
+      const ids = Array.isArray(squad.member_ids) ? squad.member_ids : [];
+      if (!ids.includes(sourceMembershipId)) continue;
+      const next = [...new Set(ids.map((id) => id === sourceMembershipId ? targetMembershipId : id))];
+      await sr.entities.ClubSquad.update(squad.id, { member_ids: next });
+      count++;
+    }
+    return { key, count, success: true };
+  } catch (e) {
+    return { key, count: 0, success: false, error: e.message };
+  }
+}
+
 // Helper: replace email in a pipe-separated bracket entry (teams are "email1|email2|...")
 export function replaceInEntry(entry, sourceEmail, targetEmail) {
   if (!entry || typeof entry !== 'string') return entry;

@@ -7,33 +7,65 @@ import { createPageUrl } from '@/utils';
 // Reserves are passed in separately (reserveEntries) and are NEVER treated as
 // players: they only receive notifications here.
 
+// Grid names for Top Club / Top Club (Outdoor), whose keys are `${eventId}_${position}`.
+const EVENT_GRID_NAMES = {
+  mens_two_wood: "Men's Two Wood",
+  ladies_two_wood: "Ladies' Two Wood",
+  two_wood_singles: '2 Wood Singles',
+  four_wood_singles: '4 Wood Singles',
+  pairs: 'Pairs',
+  triple: 'Triple',
+  fours: 'Fours',
+};
+
+const POSITION_ORDER = ['Lead', '2', '3', 'Skip', 'Player', '5', '6'];
+
+/**
+ * Team sheet text for the selection email. Handles every grid: rink grids
+ * (`rink1_Skip`, `rink2_5`) and Top Club event grids (`fours_Skip`,
+ * `mens_two_wood_Player`), each grouped under its rink or event name.
+ */
 export const buildFormattedTeamList = (selectionsObj, membersArr, namesObj = {}) => {
-  const positionOrder = ['Lead', '2', '3', 'Skip'];
-  const rinkMap = {};
+  const groups = new Map();
+
   for (const [pos, email] of Object.entries(selectionsObj)) {
     if (!email) continue;
-    const match = pos.match(/^rink(\d+)_(.+)$/);
-    if (!match) continue;
-    const rinkNum = parseInt(match[1]);
-    const position = match[2];
-    if (!rinkMap[rinkNum]) rinkMap[rinkNum] = {};
+    const cut = pos.lastIndexOf('_');
+    if (cut <= 0) continue;
+    const gridKey = pos.slice(0, cut);
+    const position = pos.slice(cut + 1);
+
+    const rinkMatch = gridKey.match(/^rink(\d+)$/);
+    const groupId = rinkMatch ? `rink:${parseInt(rinkMatch[1])}` : `grid:${gridKey}`;
+    const label = rinkMatch
+      ? `Rink ${parseInt(rinkMatch[1])}`
+      : (EVENT_GRID_NAMES[gridKey] || gridKey.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()));
+
+    if (!groups.has(groupId)) {
+      groups.set(groupId, { label, rink: rinkMatch ? parseInt(rinkMatch[1]) : null, positions: {} });
+    }
     const storedName = namesObj[pos];
     const member = membersArr.find((m) => m.user_email === email);
-    rinkMap[rinkNum][position] = storedName || (member?.first_name && member?.surname ?
-    `${member.first_name} ${member.surname}` :
-    member?.user_name || email);
+    groups.get(groupId).positions[position] = storedName || (member?.first_name && member?.surname ?
+      `${member.first_name} ${member.surname}` :
+      member?.user_name || email);
   }
-  return Object.keys(rinkMap).
-  sort((a, b) => parseInt(a) - parseInt(b)).
-  map((rinkNum) => {
-    const positions = rinkMap[rinkNum];
-    const lines = [`Rink ${rinkNum}`];
-    for (const pos of positionOrder) {
-      if (positions[pos] !== undefined) lines.push(`${pos}: ${positions[pos]}`);
+
+  const ordered = [...groups.values()].sort((a, b) => {
+    if (a.rink !== null && b.rink !== null) return a.rink - b.rink;
+    if (a.rink !== null) return -1;
+    if (b.rink !== null) return 1;
+    return 0;
+  });
+
+  return ordered.map((group) => {
+    const lines = [group.label];
+    const extra = Object.keys(group.positions).filter((pos) => !POSITION_ORDER.includes(pos));
+    for (const pos of [...POSITION_ORDER, ...extra]) {
+      if (group.positions[pos] !== undefined) lines.push(`${pos}: ${group.positions[pos]}`);
     }
     return lines.join('\n');
-  }).
-  join('\n\n');
+  }).join('\n\n');
 };
 
 /**
@@ -42,14 +74,17 @@ export const buildFormattedTeamList = (selectionsObj, membersArr, namesObj = {})
  * reserveEntries: array of { slot, email, type: 'home'|'away' } — named reserves only.
  * onlyEmails: optional — restrict recipients to this list (used when replying to a changed subset).
  */
-export async function sendSelectionEmails(ctx, savedSelectionId, reserveEntries = [], onlyEmails = null) {
+export async function sendSelectionEmails(ctx, savedSelectionId, reserveEntries = [], onlyEmails = null, extraEmails = []) {
   const { club, clubId, user, competition, matchDate, matchName, matchStartTime, matchEndTime,
     selections, members, selectionNames, sendSmsEnabled } = ctx;
 
   const selectedPlayerEmails = [...new Set(Object.values(selections).filter(Boolean))];
   const reserveTypeMap = Object.fromEntries(reserveEntries.map((r) => [r.email, r.type]));
   const allNotifyEmails = [...selectedPlayerEmails, ...reserveEntries.map((r) => r.email)];
-  const notifyEmails = onlyEmails ? allNotifyEmails.filter((email) => onlyEmails.includes(email)) : allNotifyEmails;
+  const pickedEmails = onlyEmails ? allNotifyEmails.filter((email) => onlyEmails.includes(email)) : allNotifyEmails;
+  // Squad members who are not picked as a player or reserve also get the team sheet
+  const squadEmails = (Array.isArray(extraEmails) ? extraEmails : []).filter((email) => !allNotifyEmails.includes(email));
+  const notifyEmails = [...new Set([...pickedEmails, ...squadEmails])];
 
   const teamList = buildFormattedTeamList(selections, members, selectionNames);
 
@@ -62,12 +97,7 @@ export async function sendSelectionEmails(ctx, savedSelectionId, reserveEntries 
     );
 
     for (const member of emailMembers) {
-      const reserveType = reserveTypeMap[member.user_email];
-      const openingLine = reserveType === 'away'
-        ? 'You have been selected as an away reserve for an upcoming match!'
-        : reserveType === 'home'
-          ? 'You have been selected as a home reserve for an upcoming match!'
-          : 'You have been selected to play in an upcoming match!';
+      const introLine = `Here's the team selection for ${competition} on ${format(new Date(matchDate), 'd MMMM yyyy')}`;
 
       const emailBody = `
 <!DOCTYPE html>
@@ -98,7 +128,7 @@ export async function sendSelectionEmails(ctx, savedSelectionId, reserveEntries 
                 Dear ${member.first_name || 'Member'},
               </p>
               <p style="margin: 0 0 24px; font-size:16px; color:#333;">
-                ${openingLine}
+                ${introLine}
               </p>
 
               <!-- Match Details -->
@@ -145,7 +175,7 @@ export async function sendSelectionEmails(ctx, savedSelectionId, reserveEntries 
                 <tr>
                   <td align="center">
                     <a href="${matchUrl}" style="display:inline-block; background-color:#1a5276; color:#ffffff; text-decoration:none; padding:12px 32px; border-radius:6px; font-size:15px; font-weight:600;">
-                      Confirm Availability
+                      View Team
                     </a>
                   </td>
                 </tr>
@@ -170,9 +200,7 @@ export async function sendSelectionEmails(ctx, savedSelectionId, reserveEntries 
 </html>
     `.trim();
 
-      const subject = reserveType
-        ? `You have been selected as ${reserveType === 'away' ? 'an away' : 'a home'} reserve - ${competition}`
-        : `Match Selection - ${competition} on ${format(new Date(matchDate), 'd MMMM yyyy')}`;
+      const subject = `Team selection - ${competition} on ${format(new Date(matchDate), 'd MMMM yyyy')}`;
       try {
         await base44.integrations.Core.SendEmail({
           to: member.user_email,
@@ -203,7 +231,7 @@ export async function sendSelectionEmails(ctx, savedSelectionId, reserveEntries 
 
   // SMS notifications
   if (sendSmsEnabled) {
-    return sendSmsToMembers(ctx, notifyEmails, reserveTypeMap);
+    return sendSmsToMembers(ctx, pickedEmails, reserveTypeMap);
   }
   return null;
 }

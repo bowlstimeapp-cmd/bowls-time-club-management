@@ -8,12 +8,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { createPageUrl } from '@/utils';
-import FixtureInterestButton from '@/components/fixtures/FixtureInterestButton';
+import FixtureAvailabilityButtons from '@/components/fixtures/FixtureAvailabilityButtons';
 import useFixtureInterests from '@/hooks/useFixtureInterests';
 import useClubCompetitions from '@/hooks/useClubCompetitions';
 import { memberMatchesFixtureGender } from '@/lib/fixtureGender';
 
-/** Upcoming club fixtures with the member's "I'm available" star. */
+/** Upcoming club fixtures with the member's availability controls. */
 export default function UpcomingFixturesCard({ clubId, userEmail, memberGender, dragging }) {
   const todayStr = format(startOfDay(new Date()), 'yyyy-MM-dd');
 
@@ -28,11 +28,14 @@ export default function UpcomingFixturesCard({ clubId, userEmail, memberGender, 
 
   const { clubCompetitions: competitions } = useClubCompetitions(clubId);
 
-  const { interests, canSeeAll, toggle } = useFixtureInterests(clubId);
+  const { interests, canSeeAll, setInterest } = useFixtureInterests(clubId);
 
-  const signUpCounts = useMemo(() => {
+  const availableCounts = useMemo(() => {
     const counts = {};
-    interests.forEach(i => { counts[i.fixture_id] = (counts[i.fixture_id] || 0) + 1; });
+    interests.forEach(i => {
+      if (i.status === 'unavailable') return;
+      counts[i.fixture_id] = (counts[i.fixture_id] || 0) + 1;
+    });
     return counts;
   }, [interests]);
 
@@ -42,10 +45,11 @@ export default function UpcomingFixturesCard({ clubId, userEmail, memberGender, 
     return map;
   }, [competitions]);
 
-  const myInterestIds = useMemo(
-    () => new Set(interests.filter(i => i.user_email === userEmail).map(i => i.fixture_id)),
-    [interests, userEmail]
-  );
+  const myRecords = useMemo(() => {
+    const map = {};
+    interests.filter(i => i.user_email === userEmail).forEach(i => { map[i.fixture_id] = i; });
+    return map;
+  }, [interests, userEmail]);
 
   // Members only see fixtures open to their gender; admins and selectors see all
   const visibleFixtures = useMemo(() => {
@@ -85,17 +89,18 @@ export default function UpcomingFixturesCard({ clubId, userEmail, memberGender, 
                       {fixture.time && <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{fixture.time}</span>}
                       <span>{fixture.venue}</span>
                     </div>
-                  </div>
-                  <div className="flex flex-col items-end gap-1 shrink-0">
-                    <FixtureInterestButton
-                      interested={myInterestIds.has(fixture.id)}
-                      onToggle={() => toggle(fixture.id)}
-                    />
                     {canSeeAll && (
-                      <span className="text-xs text-gray-400 whitespace-nowrap">
-                        {signUpCounts[fixture.id] || 0} signed up
+                      <span className="mt-1 inline-block text-xs text-gray-400">
+                        {availableCounts[fixture.id] || 0} available
                       </span>
                     )}
+                  </div>
+                  <div className="shrink-0">
+                    <FixtureAvailabilityButtons
+                      status={myRecords[fixture.id]?.status || null}
+                      preferredPosition={myRecords[fixture.id]?.preferred_position || null}
+                      onChange={(status, position) => setInterest(fixture.id, status, position)}
+                    />
                   </div>
                 </div>
               </div>

@@ -20,7 +20,8 @@ import {
   Loader2,
   ShieldAlert,
   Home,
-  CalendarPlus } from
+  CalendarPlus,
+  Users } from
 'lucide-react';
 import ScorecardButton from '@/components/selection/ScorecardButton';
 import { Checkbox } from "@/components/ui/checkbox";
@@ -51,6 +52,8 @@ import ReservesEditor from '@/components/selection/ReservesEditor';
 import ElevatedAccessEditor from '@/components/selection/ElevatedAccessEditor';
 import { hasElevatedSelectorAccess } from '@/lib/selectionAccess';
 import useClubCompetitions from '@/hooks/useClubCompetitions';
+import useClubSquads from '@/hooks/useClubSquads';
+import { FixtureAvailabilityProvider } from '@/components/selection/FixtureAvailabilityContext';
 import {
   sendSelectionEmails as sendSelectionEmailsFor,
 } from '@/components/selection/selectionNotifications';
@@ -89,6 +92,9 @@ export default function SelectionEditor() {
   const [matchEndTime, setMatchEndTime] = useState('14:00');
   const [homeCaptainEmail, setHomeCaptainEmail] = useState('');
   const [awayCaptainEmail, setAwayCaptainEmail] = useState('');
+  // Squad picked for this team (filters the player and reserve dropdowns)
+  const [squadId, setSquadId] = useState('');
+  const [notifySquadMembers, setNotifySquadMembers] = useState(false);
   const [clashModalOpen, setClashModalOpen] = useState(false);
   const [clashData, setClashData] = useState({ clashes: [], nonClashingBookings: [] });
   const [isBookingRinks, setIsBookingRinks] = useState(false);
@@ -181,6 +187,8 @@ export default function SelectionEditor() {
       setVenueAddress(existingSelection.venue_address || '');
       setAdditionalSelectors((existingSelection.additional_selectors || []).filter((p) => p && p.email));
       setAdditionalScorers((existingSelection.additional_live_scorers || []).filter((p) => p && p.email));
+      setSquadId(existingSelection.squad_id || '');
+      setNotifySquadMembers(existingSelection.notify_squad_members === true);
       lastAutoFillRef.current = '';
       if (existingSelection.competition === 'Friendly') {
         setFriendlyLocation(existingSelection.friendly_location || '');
@@ -237,6 +245,8 @@ export default function SelectionEditor() {
     }),
     enabled: !!clubId
   });
+
+  const { squads = [] } = useClubSquads(clubId);
 
   const { clubCompetitions, platformCompetitions } = useClubCompetitions(clubId);
 
@@ -424,6 +434,8 @@ export default function SelectionEditor() {
       match_end_time: matchEndTime,
       status: publish ? 'published' : 'draft',
       selector_email: user.email,
+      squad_id: squadId || null,
+      notify_squad_members: !!(squadId && notifySquadMembers),
       show_rinks_on_scorecards: showRinksOnScorecards,
       pick_reserves: pickReserves,
       reserves_mode: pickReserves ? reservesMode : 'squad',
@@ -485,7 +497,7 @@ export default function SelectionEditor() {
         if (reserveNotifications.length > 0) {
           await base44.entities.Notification.bulkCreate(reserveNotifications);
         }
-        await sendSelectionEmails(selectionId, reserveEntries);
+        await sendSelectionEmails(selectionId, reserveEntries, null, notifySquadList);
         navigate(createPageUrl('Selection') + `?clubId=${clubId}`);
       } else if (isRepublish) {
         // If the ticked rinks changed since the previous publish, move the
@@ -570,7 +582,7 @@ export default function SelectionEditor() {
 
         if (notifyEmails.length > 0) {
           // Email the chosen audience (and SMS when the club has it enabled)
-          await sendSelectionEmails(selectionId, reserveNotify, notifyEmails);
+          await sendSelectionEmails(selectionId, reserveNotify, notifyEmails, notifySquadList);
         }
         navigate(createPageUrl('Selection') + `?clubId=${clubId}`);
       }
@@ -613,7 +625,7 @@ export default function SelectionEditor() {
         if (reserveNotifications2.length > 0) {
           await base44.entities.Notification.bulkCreate(reserveNotifications2);
         }
-        await sendSelectionEmails(newId, reserveEntries);
+        await sendSelectionEmails(newId, reserveEntries, null, notifySquadList);
         navigate(createPageUrl('Selection') + `?clubId=${clubId}`);
       } else {
         toast.success('Selection saved as draft');
@@ -1037,6 +1049,21 @@ export default function SelectionEditor() {
   const eligibilityGender = linkedFixtureGender || activeCompetition?.gender || 'mixed';
   const eligibilityAgeGroup = activeCompetition?.age_group;
 
+  // Availability members recorded for the linked fixture
+  const fixtureInterests = linkedFixtureInterests?.interests || [];
+  const availabilityStatusByEmail = useMemo(
+    () => new Map(fixtureInterests.map((i) => [i.user_email, i.status === 'unavailable' ? 'unavailable' : 'available'])),
+    [linkedFixtureInterests]
+  );
+  const availabilityPreferredByEmail = useMemo(
+    () => new Map(
+      fixtureInterests
+        .filter((i) => i.status !== 'unavailable' && i.preferred_position)
+        .map((i) => [i.user_email, i.preferred_position])
+    ),
+    [linkedFixtureInterests]
+  );
+  // Stars and counts only ever reflect members who said they are available
   const interestedEmails = useMemo(() => {
     const compId = activeCompetition?.id;
     const fromCompetition = compId
@@ -1044,14 +1071,25 @@ export default function SelectionEditor() {
         .filter((ci) => (ci.competition_ids || []).includes(compId))
         .map((ci) => ci.user_email)
       : [];
-    // Members who marked themselves available for this specific fixture
-    const fromFixture = (linkedFixtureInterests?.interests || []).map((i) => i.user_email);
+    const fromFixture = fixtureInterests
+      .filter((i) => i.status !== 'unavailable')
+      .map((i) => i.user_email);
     return new Set([...fromCompetition, ...fromFixture]);
   }, [activeCompetition, competitionInterests, linkedFixtureInterests]);
-  const signedUpEmails = useMemo(
-    () => new Set((linkedFixtureInterests?.interests || []).map((i) => i.user_email)),
+  // Everyone who answered for the fixture (available or unavailable) — the sign-ups list
+  const signedMemberEmails = useMemo(
+    () => new Set(fixtureInterests.map((i) => i.user_email)),
     [linkedFixtureInterests]
   );
+
+  // Squad chosen for this selection
+  const selectedSquad = squads.find((squad) => squad.id === squadId) || null;
+  const squadMemberEmails = useMemo(() => {
+    if (!selectedSquad) return [];
+    const ids = new Set(selectedSquad.member_ids || []);
+    return members.filter((m) => ids.has(m.id)).map((m) => m.user_email);
+  }, [selectedSquad, members]);
+  const notifySquadList = squadId && notifySquadMembers && club?.email_member_notifications ? squadMemberEmails : [];
 
   const baseFilteredMembers = React.useMemo(() => {
     // Always exclude social-only members from selection
@@ -1096,13 +1134,18 @@ export default function SelectionEditor() {
 
   // Only offer members who signed up for the linked fixture — plus anyone already picked,
   // so saved selections being re-opened never lose a player or their name
-  const restrictToSignUps = !!linkedFixtureId && signedUpEmails.size > 0 && !showAllMembers;
+  const restrictToSignUps = !!linkedFixtureId && signedMemberEmails.size > 0 && !showAllMembers;
   const filteredMembers = useMemo(() => {
+    const picked = [...selectedEmails, ...reserves.map((r) => r.email).filter(Boolean)];
+    if (squadId) {
+      const inSquad = new Set(squadMemberEmails);
+      return baseFilteredMembers.filter((m) => inSquad.has(m.user_email) || picked.includes(m.user_email));
+    }
     if (!restrictToSignUps) return baseFilteredMembers;
     return baseFilteredMembers.filter(
-      (m) => signedUpEmails.has(m.user_email) || selectedEmails.includes(m.user_email)
+      (m) => signedMemberEmails.has(m.user_email) || picked.includes(m.user_email)
     );
-  }, [baseFilteredMembers, restrictToSignUps, signedUpEmails, selectedEmails]);
+  }, [baseFilteredMembers, squadId, squadMemberEmails, restrictToSignUps, signedMemberEmails, selectedEmails, reserves]);
 
   // Extra-access candidates: the full approved, non-left member list — never the
   // gender/sign-up filtered team list. Anyone who already holds the role
@@ -1247,6 +1290,35 @@ export default function SelectionEditor() {
                     </SelectContent>
                   </Select>
                 </div>
+
+                {squads.length > 0 && (
+                  <div>
+                    <Label>Pick from squad</Label>
+                    <Select value={squadId || 'all'} onValueChange={(v) => setSquadId(v === 'all' ? '' : v)}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All members</SelectItem>
+                        {squads.map((squad) => (
+                          <SelectItem key={squad.id} value={squad.id}>
+                            {squad.name} ({(squad.member_ids || []).length})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+
+                {squadId && club?.email_member_notifications && (
+                  <div className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 p-3">
+                    <div>
+                      <Label className="text-sm font-medium">Notify all squad members</Label>
+                      <p className="text-xs text-gray-500 mt-0.5">Also emails squad members who are not picked</p>
+                    </div>
+                    <Switch checked={notifySquadMembers} onCheckedChange={setNotifySquadMembers} />
+                  </div>
+                )}
 
                 {/* Friendly cascading options */}
                 {competition === 'Friendly' &&
@@ -1603,10 +1675,10 @@ export default function SelectionEditor() {
             transition={{ delay: 0.2 }}
             className="lg:col-span-2">
             
-            {!!linkedFixtureId && signedUpEmails.size > 0 && (
+            {!!linkedFixtureId && signedMemberEmails.size > 0 && (
               <p className="mb-3 text-xs text-gray-500">
                 {restrictToSignUps
-                  ? `Showing members who signed up for this fixture (${signedUpEmails.size}). `
+                  ? `Showing members who signed up for this fixture (${signedMemberEmails.size}). `
                   : 'Showing all members. '}
                 <button
                   type="button"
@@ -1618,6 +1690,9 @@ export default function SelectionEditor() {
               </p>
             )}
 
+            <FixtureAvailabilityProvider
+              statusByEmail={availabilityStatusByEmail}
+              preferredByEmail={availabilityPreferredByEmail}>
             {competition ?
             isFantastic5s ?
             <Fantastic5sSelectionGrid
@@ -1697,6 +1772,7 @@ export default function SelectionEditor() {
                 </CardContent>
               </Card>
             }
+            </FixtureAvailabilityProvider>
 
             {/* Extra access for this match — role selectors/admins only */}
             {isSelector &&
@@ -1716,6 +1792,9 @@ export default function SelectionEditor() {
 
             {/* Reserves card — sits directly below the team grid, every competition type */}
             {competition &&
+            <FixtureAvailabilityProvider
+              statusByEmail={availabilityStatusByEmail}
+              preferredByEmail={availabilityPreferredByEmail}>
             <div className="mt-4">
               <ReservesEditor
                 pickReserves={pickReserves}
@@ -1736,6 +1815,7 @@ export default function SelectionEditor() {
                 defaultReserveType={(friendlyLocation === 'Away' || fantastic5sVenue === 'Away') ? 'away' : 'home'}
               />
             </div>
+            </FixtureAvailabilityProvider>
             }
           </motion.div>
         </div>
