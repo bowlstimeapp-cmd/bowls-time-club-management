@@ -51,6 +51,7 @@ import MessageOfTheDayAdmin from './pages/MessageOfTheDayAdmin';
 import ClubSite from './pages/ClubSite';
 import TermsOfService from './pages/TermsOfService';
 import SelectionReport from './pages/SelectionReport';
+import Squads from './pages/Squads';
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -133,6 +134,7 @@ const AuthenticatedApp = () => {
       <Route path="/MessageOfTheDayAdmin" element={<LayoutWrapper currentPageName="MessageOfTheDayAdmin"><MessageOfTheDayAdmin /></LayoutWrapper>} />
       <Route path="/TermsOfService" element={<LayoutWrapper currentPageName="TermsOfService"><TermsOfService /></LayoutWrapper>} />
       <Route path="/SelectionReport" element={<LayoutWrapper currentPageName="SelectionReport"><SelectionReport /></LayoutWrapper>} />
+      <Route path="/Squads" element={<LayoutWrapper currentPageName="Squads"><Squads /></LayoutWrapper>} />
       {/* Senior Experience Mode routes — no layout wrapper, they have their own SeniorLayout */}
       <Route path="/SeniorHome" element={<SeniorHome />} />
       <Route path="/SeniorBookRink" element={<SeniorBookRink />} />

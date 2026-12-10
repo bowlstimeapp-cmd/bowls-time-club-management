@@ -69,6 +69,7 @@ const MODULE_PAGE_MAP = {
   Selection: { key: 'module_selection', name: 'Match Selection', desc: 'Create and publish team selections with availability tracking and automatic notifications.' },
   SelectionEditor: { key: 'module_selection', name: 'Match Selection', desc: 'Create and publish team selections with availability tracking and automatic notifications.' },
   SelectionView: { key: 'module_selection', name: 'Match Selection', desc: 'Create and publish team selections with availability tracking and automatic notifications.' },
+  Squads: { key: 'module_selection', name: 'Match Selection', desc: 'Create and publish team selections with availability tracking and automatic notifications.' },
   ClubTournaments: { key: 'module_competitions', name: 'Club Competitions', desc: 'Run knockout and round-robin tournaments with automatic bracket generation and draw downloads.' },
   TournamentEditor: { key: 'module_competitions', name: 'Club Competitions', desc: 'Run knockout and round-robin tournaments with automatic bracket generation and draw downloads.' },
   TournamentView: { key: 'module_competitions', name: 'Club Competitions', desc: 'Run knockout and round-robin tournaments with automatic bracket generation and draw downloads.' },
@@ -258,8 +259,9 @@ export default function Layout({ children, currentPageName }) {
         { name: 'Match Selection', href: createPageUrl('Selection') + `?clubId=${clubId}`, icon: ClipboardList },
         { name: 'Matches Availability', href: createPageUrl('CompetitionAvailability') + `?clubId=${clubId}`, icon: Star },
         ...(showLeagues ? [{ name: 'Club Fixtures', href: createPageUrl('ClubFixtures') + `?clubId=${clubId}`, icon: CalendarDays }] : []),
-      ],
-    }] : []),
+        ...(isSelector ? [{ name: 'Squads', href: createPageUrl('Squads') + `?clubId=${clubId}`, icon: Users }] : []),
+        ],
+        }] : []),
     ...(showCompetitions ? [{
       title: 'Club Competitions', icon: Trophy,
       items: [
@@ -352,6 +354,7 @@ export default function Layout({ children, currentPageName }) {
           { name: 'Leagues', href: createPageUrl(isClubAdmin ? 'LeagueAdmin' : 'LeagueView') + `?clubId=${clubId}`, icon: Table2 },
         ] : []),
         { name: 'Score Prediction', href: createPageUrl('ScorePrediction') + `?clubId=${clubId}`, icon: Target },
+        ...(isSelector ? [{ name: 'Squads', href: createPageUrl('Squads') + `?clubId=${clubId}`, icon: Users }] : []),
       ],
     }] : []),
     ...(showCompetitions ? [{
@@ -550,6 +553,14 @@ export default function Layout({ children, currentPageName }) {
                           <Link to={createPageUrl('ClubFixtures') + `?clubId=${clubId}`} className="cursor-pointer">
                             <CalendarDays className="w-4 h-4 mr-2" />
                             Club Fixtures
+                          </Link>
+                        </DropdownMenuItem>
+                      )}
+                      {isSelector && (
+                        <DropdownMenuItem asChild>
+                          <Link to={createPageUrl('Squads') + `?clubId=${clubId}`} className="cursor-pointer">
+                            <Users className="w-4 h-4 mr-2" />
+                            Squads
                           </Link>
                         </DropdownMenuItem>
                       )}
