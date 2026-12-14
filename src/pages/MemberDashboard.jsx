@@ -17,6 +17,7 @@ import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import AdminApprovalSection from '@/components/dashboard/AdminApprovalSection';
 import TodaySummary from '@/components/dashboard/TodaySummary';
 import UpcomingFixturesCard from '@/components/dashboard/UpcomingFixturesCard';
+import FoodChoiceSelect from '@/components/selection/FoodChoiceSelect';
 
 // Section IDs
 const SECTION_SELECTIONS = 'selections';
@@ -257,7 +258,10 @@ export default function MemberDashboard() {
     mutationFn: async ({ selectionId, isAvailable }) => {
       const existing = myAvailabilities.find(a => a.selection_id === selectionId);
       if (existing) {
-        return base44.entities.MemberAvailability.update(existing.id, { is_available: isAvailable });
+        return base44.entities.MemberAvailability.update(existing.id, {
+          is_available: isAvailable,
+          ...(isAvailable === false ? { food_choice: null } : {}),
+        });
       }
       return base44.entities.MemberAvailability.create({
         club_id: clubId,
@@ -346,6 +350,14 @@ export default function MemberDashboard() {
                         </Button>
                       </div>
                     )}
+                    <FoodChoiceSelect
+                      club={club}
+                      selection={sel}
+                      email={user.email}
+                      availability={myAvailabilities.find(a => a.selection_id === sel.id)}
+                      onSaved={() => queryClient.invalidateQueries({ queryKey: ['myAvailabilities'] })}
+                      className="mt-2"
+                    />
                   </div>
                 );
               })}

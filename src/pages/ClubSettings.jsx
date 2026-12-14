@@ -13,7 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
   Settings, Loader2, Save, ShieldAlert, ShieldCheck, Users, Upload, Image, Trophy,
   Plus, Pencil, Trash2, CreditCard, Tv, DoorOpen, Key, RefreshCw, Palette,
-  ExternalLink, FileUp, Monitor, ClipboardList, Paintbrush, Bell, Layers, Newspaper, MapPin
+  ExternalLink, FileUp, Monitor, ClipboardList, Paintbrush, Bell, Layers, Newspaper, MapPin,
+  UtensilsCrossed, ArrowUp, ArrowDown
 } from 'lucide-react';
 import ClubNewsAdmin from '@/components/club/ClubNewsAdmin';
 import { Textarea } from "@/components/ui/textarea";
@@ -115,6 +116,9 @@ export default function ClubSettings() {
   const [clubTheme, setClubTheme] = useState('emerald');
   const [memberLandingPageEnabled, setMemberLandingPageEnabled] = useState(false);
   const [venueAddress, setVenueAddress] = useState('');
+  const [supperFoodEnabled, setSupperFoodEnabled] = useState(false);
+  const [supperFoodOptions, setSupperFoodOptions] = useState([]);
+  const [newSupperOption, setNewSupperOption] = useState('');
   const [dualGreensEnabled, setDualGreensEnabled] = useState(false);
   const [indoorConfig, setIndoorConfig] = useState({});
   const [outdoorConfig, setOutdoorConfig] = useState({});
@@ -189,6 +193,8 @@ export default function ClubSettings() {
     setClubTheme(club.club_theme || 'emerald');
     setMemberLandingPageEnabled(club.member_landing_page_enabled || false);
     setVenueAddress(club.venue_address || '');
+    setSupperFoodEnabled(!!club.supper_food_enabled);
+    setSupperFoodOptions(club.supper_food_options || []);
     setDualGreensEnabled(!!club.dual_greens_enabled);
     setIndoorConfig(club.indoor_rink_config?.rink_count ? club.indoor_rink_config : getRinkConfig({ ...club, dual_greens_enabled: true }, 'indoor'));
     setOutdoorConfig(club.outdoor_rink_config?.rink_count ? club.outdoor_rink_config : getRinkConfig({ ...club, dual_greens_enabled: true }, 'outdoor'));
@@ -264,6 +270,30 @@ export default function ClubSettings() {
 
   const handleRemoveMembershipType = (name) => setMembershipTypes(membershipTypes.filter(t => t !== name));
 
+  // ── Friendly match supper food options ─────────────────────────────────────
+  const handleAddSupperOption = () => {
+    const name = newSupperOption.trim();
+    if (!name) return;
+    if (supperFoodOptions.includes(name)) {
+      toast.error('That food option already exists');
+      return;
+    }
+    setSupperFoodOptions([...supperFoodOptions, name]);
+    setNewSupperOption('');
+  };
+
+  const handleRemoveSupperOption = (index) => {
+    setSupperFoodOptions(supperFoodOptions.filter((_, i) => i !== index));
+  };
+
+  const handleMoveSupperOption = (index, direction) => {
+    const target = index + direction;
+    if (target < 0 || target >= supperFoodOptions.length) return;
+    const next = [...supperFoodOptions];
+    [next[index], next[target]] = [next[target], next[index]];
+    setSupperFoodOptions(next);
+  };
+
   const handleSaveCompetition = async (data) => {
     try {
       if (editingCompetition) {
@@ -333,6 +363,8 @@ export default function ClubSettings() {
       club_theme: clubTheme,
       member_landing_page_enabled: memberLandingPageEnabled,
       venue_address: venueAddress || null,
+      supper_food_enabled: supperFoodEnabled,
+      supper_food_options: supperFoodOptions,
       ...teamSheetSettings,
     };
     updateMutation.mutate(payload);
@@ -571,6 +603,91 @@ export default function ClubSettings() {
       )}
 
 
+
+      {/* Friendly Match Supper */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><UtensilsCrossed className="w-5 h-5" />Friendly Match Supper</CardTitle>
+          <CardDescription>Offer supper food choices to the players and reserves selected for Friendly matches</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <Label className="text-base">Enable supper food</Label>
+              <p className="text-sm text-gray-500">Selected players and named reserves can choose their supper from the list below</p>
+            </div>
+            <Switch checked={supperFoodEnabled} onCheckedChange={setSupperFoodEnabled} />
+          </div>
+
+          {supperFoodEnabled && (
+            <div className="space-y-3">
+              <Label className="text-base">Food options</Label>
+              {supperFoodOptions.length === 0 ? (
+                <p className="text-sm text-gray-500">No options yet. Add at least one, for example Sandwiches.</p>
+              ) : (
+                <div className="space-y-2">
+                  {supperFoodOptions.map((option, index) => (
+                    <div key={`${option}-${index}`} className="flex items-center gap-2">
+                      <div className="flex-1 min-w-0 px-3 py-2.5 rounded-lg border bg-gray-50 text-base text-gray-900 truncate">
+                        {option}
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="h-11 w-11 shrink-0"
+                        disabled={index === 0}
+                        onClick={() => handleMoveSupperOption(index, -1)}
+                        aria-label={`Move ${option} up`}
+                      >
+                        <ArrowUp className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="h-11 w-11 shrink-0"
+                        disabled={index === supperFoodOptions.length - 1}
+                        onClick={() => handleMoveSupperOption(index, 1)}
+                        aria-label={`Move ${option} down`}
+                      >
+                        <ArrowDown className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="h-11 w-11 shrink-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                        onClick={() => handleRemoveSupperOption(index)}
+                        aria-label={`Remove ${option}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="flex flex-col sm:flex-row gap-2">
+                <Input
+                  value={newSupperOption}
+                  onChange={(e) => setNewSupperOption(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddSupperOption(); } }}
+                  placeholder="e.g. Sausage rolls"
+                  className="h-11 text-base"
+                />
+                <Button
+                  type="button"
+                  onClick={handleAddSupperOption}
+                  disabled={!newSupperOption.trim()}
+                  className="h-11 bg-emerald-600 hover:bg-emerald-700 shrink-0"
+                >
+                  <Plus className="w-4 h-4 mr-1" />Add option
+                </Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Affiliated Counties */}
       <AffiliatedCountiesSection clubId={clubId} isClubAdmin={membership?.role === 'admin' && membership?.status === 'approved'} />

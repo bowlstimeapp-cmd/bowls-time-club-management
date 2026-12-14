@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeft, Calendar, Trophy, User, Users, CheckCircle, XCircle, Printer, MapPin } from 'lucide-react';
 import { buildTeamSheetData, printTeamSheet } from '@/lib/teamSheetTemplates';
 import PlayerAccoladeHover from '@/components/accolades/PlayerAccoladeHover';
+import FoodChoiceSelect, { FoodChoiceBadge } from '@/components/selection/FoodChoiceSelect';
 import { format, parseISO } from 'date-fns';
 import { toast } from 'sonner';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
@@ -92,7 +93,10 @@ export default function SelectionView() {
     mutationFn: async (isAvailable) => {
       const existing = availabilities.find(a => a.user_email === user?.email);
       if (existing) {
-        return base44.entities.MemberAvailability.update(existing.id, { is_available: isAvailable });
+        return base44.entities.MemberAvailability.update(existing.id, {
+          is_available: isAvailable,
+          ...(isAvailable === false ? { food_choice: null } : {}),
+        });
       } else {
         return base44.entities.MemberAvailability.create({
           club_id: clubId,
@@ -155,6 +159,13 @@ export default function SelectionView() {
     if (!email) return null;
     const availability = availabilities.find(a => a.user_email === email);
     return availability?.is_available;
+  };
+
+  // Supper food is only shown for Friendly matches with the club feature enabled
+  const getFoodChoice = (email) => {
+    if (!email) return null;
+    if (!club?.supper_food_enabled || selection?.competition !== 'Friendly') return null;
+    return availabilities.find(a => a.user_email === email)?.food_choice || null;
   };
 
   if (isLoading) {
@@ -280,7 +291,7 @@ export default function SelectionView() {
                 const myAvailability = availabilities.find(a => a.user_email === user.email);
                 const isPending = availabilityMutation.isPending;
                 return (
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button
                       size="sm"
                       variant={myAvailability?.is_available === true ? 'default' : 'outline'}
@@ -300,6 +311,13 @@ export default function SelectionView() {
                       <XCircle className="w-4 h-4 mr-1" />
                       Unavailable
                     </Button>
+                    <FoodChoiceSelect
+                      club={club}
+                      selection={selection}
+                      email={user.email}
+                      availability={myAvailability}
+                      onSaved={refetchAvailabilities}
+                    />
                   </div>
                 );
               })()}
@@ -466,6 +484,7 @@ export default function SelectionView() {
                                   {isCaptain(memberEmail) && (
                                 <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-100 text-amber-700 text-xs font-bold" title="Captain">C</span>
                               )}
+                              <FoodChoiceBadge choice={getFoodChoice(memberEmail)} />
                             </span>
                           </div>
                         );
@@ -502,6 +521,7 @@ export default function SelectionView() {
                           <PlayerAccoladeHover email={r.email} accolades={accoladeList} assignments={accoladeAssignments}>
                             {getMemberName(r.email, `reserve_${r.slot}`)}
                           </PlayerAccoladeHover>
+                          <FoodChoiceBadge choice={getFoodChoice(r.email)} />
                         </span>
                         <Badge variant="outline" className={r.type === 'away' ? 'bg-orange-50 text-orange-700 border-orange-200' : 'bg-blue-50 text-blue-700 border-blue-200'}>
                           {r.type === 'away' ? 'Away reserve' : 'Home reserve'}

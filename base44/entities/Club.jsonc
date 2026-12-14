@@ -495,6 +495,19 @@
     "venue_address": {
       "type": "string",
       "description": "Club address, shown on selections and team sheets when 'Display venue address' is ticked"
+    },
+    "supper_food_enabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Offer supper food choices to players and reserves selected for Friendly matches"
+    },
+    "supper_food_options": {
+      "type": "array",
+      "default": [],
+      "description": "Food options offered for Friendly matches, e.g. Sandwiches, Cakes, Sausage rolls",
+      "items": {
+        "type": "string"
+      }
     }
   },
   "required": [

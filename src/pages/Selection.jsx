@@ -160,7 +160,10 @@ export default function Selection() {
     mutationFn: async ({ selectionId, isAvailable }) => {
       const existing = myAvailabilities.find(a => a.selection_id === selectionId);
       if (existing) {
-        return base44.entities.MemberAvailability.update(existing.id, { is_available: isAvailable });
+        return base44.entities.MemberAvailability.update(existing.id, {
+          is_available: isAvailable,
+          ...(isAvailable === false ? { food_choice: null } : {}),
+        });
       } else {
         return base44.entities.MemberAvailability.create({
           club_id: clubId,
@@ -177,21 +180,36 @@ export default function Selection() {
   });
 
   const adminSetAvailabilityMutation = useMutation({
-    mutationFn: async ({ selectionId, availabilityMap }) => {
+    mutationFn: async ({ selectionId, availabilityMap, foodMap = {} }) => {
       // availabilityMap: { [email]: true | false | undefined }
-      const updates = Object.entries(availabilityMap).filter(([, v]) => v !== undefined);
-      await Promise.all(updates.map(async ([email, isAvailable]) => {
+      // foodMap: { [email]: 'Sandwiches' | null } — only the rows the admin changed
+      const emails = [...new Set([...Object.keys(availabilityMap), ...Object.keys(foodMap)])];
+      await Promise.all(emails.map(async (email) => {
+        const isAvailable = availabilityMap[email];
+        const hasFoodEdit = Object.prototype.hasOwnProperty.call(foodMap, email);
+        const foodValue = hasFoodEdit ? (foodMap[email] || null) : undefined;
         const existing = allAvailabilities.find(a => a.selection_id === selectionId && a.user_email === email);
+
         if (existing) {
-          return base44.entities.MemberAvailability.update(existing.id, { is_available: isAvailable });
-        } else {
-          return base44.entities.MemberAvailability.create({
-            club_id: clubId,
-            selection_id: selectionId,
-            user_email: email,
-            is_available: isAvailable,
-          });
+          const data = {};
+          if (isAvailable !== undefined) {
+            data.is_available = isAvailable;
+            // A member who is unavailable has no supper choice
+            if (isAvailable === false) data.food_choice = null;
+          }
+          if (hasFoodEdit && isAvailable !== false) data.food_choice = foodValue;
+          if (Object.keys(data).length === 0) return null;
+          return base44.entities.MemberAvailability.update(existing.id, data);
         }
+
+        if (isAvailable === undefined && !foodValue) return null;
+        return base44.entities.MemberAvailability.create({
+          club_id: clubId,
+          selection_id: selectionId,
+          user_email: email,
+          ...(isAvailable !== undefined ? { is_available: isAvailable } : {}),
+          ...(foodValue ? { food_choice: foodValue } : {}),
+        });
       }));
     },
     onSuccess: () => {
@@ -491,6 +509,12 @@ export default function Selection() {
                             selection={selection}
                             isSelector={isSelector}
                             clubId={clubId}
+                            club={club}
+                            userEmail={user?.email}
+                            onFoodSaved={() => {
+                              queryClient.invalidateQueries({ queryKey: ['myAvailabilities'] });
+                              queryClient.invalidateQueries({ queryKey: ['allAvailabilities'] });
+                            }}
                             myAvailability={getMyAvailability(selection.id)}
                             onSetAvailability={(isAvailable) =>
                               setAvailabilityMutation.mutate({ selectionId: selection.id, isAvailable })
@@ -547,6 +571,12 @@ export default function Selection() {
                         isSelector={isSelector}
                         clubId={clubId}
                         isReserve={isUserReserveForMatch(selection)}
+                        club={club}
+                        userEmail={user?.email}
+                        onFoodSaved={() => {
+                          queryClient.invalidateQueries({ queryKey: ['myAvailabilities'] });
+                          queryClient.invalidateQueries({ queryKey: ['allAvailabilities'] });
+                        }}
                         myAvailability={getMyAvailability(selection.id)}
                         onSetAvailability={(isAvailable) =>
                           setAvailabilityMutation.mutate({ selectionId: selection.id, isAvailable })
@@ -661,11 +691,13 @@ export default function Selection() {
         open={!!adminAvailabilitySelection}
         onClose={() => setAdminAvailabilitySelection(null)}
         selection={adminAvailabilitySelection}
+        club={club}
         members={members}
         availabilities={adminAvailabilitySelection ? getAvailabilityForSelection(adminAvailabilitySelection.id) : []}
-        onSave={(availabilityMap) => adminSetAvailabilityMutation.mutate({
+        onSave={(availabilityMap, foodMap) => adminSetAvailabilityMutation.mutate({
           selectionId: adminAvailabilitySelection.id,
           availabilityMap,
+          foodMap,
         })}
         isSaving={adminSetAvailabilityMutation.isPending}
       />

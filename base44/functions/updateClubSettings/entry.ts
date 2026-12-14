@@ -72,6 +72,7 @@ Deno.serve(async (req) => {
       'selection_competition_colours',
       'member_landing_page_enabled',
       'excluded_platform_competition_ids', 'show_platform_competitions',
+      'supper_food_enabled', 'supper_food_options',
     ];
 
     // Platform admins can also update module toggles and allowances

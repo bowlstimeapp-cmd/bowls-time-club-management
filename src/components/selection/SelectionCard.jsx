@@ -10,6 +10,7 @@ import { createPageUrl } from '@/utils';
 import { cn } from '@/lib/utils';
 import { useLayoutTheme } from '@/lib/layoutTheme.jsx';
 import ScorecardButton from '@/components/selection/ScorecardButton';
+import FoodChoiceSelect from '@/components/selection/FoodChoiceSelect';
 
 const competitionColors = {
   'Bramley': 'bg-emerald-100 text-emerald-800 border-emerald-200',
@@ -35,6 +36,9 @@ export default function SelectionCard({
   onAdminSetAvailability,
   competitionColours = {},
   isReserve = false,
+  club,
+  userEmail,
+  onFoodSaved,
 }) {
   const [showAvailability, setShowAvailability] = useState(false);
   const { layout } = useLayoutTheme();
@@ -65,6 +69,13 @@ export default function SelectionCard({
     const availability = availabilities.find(a => a.user_email === email);
     return availability?.is_available;
   };
+
+  const myRecord = userEmail ? availabilities.find(a => a.user_email === userEmail) : undefined;
+  const isMyMatch = !!userEmail && (
+    Object.values(selection.selections || {}).includes(userEmail) ||
+    (selection.pick_reserves === true && (selection.reserves_mode || 'squad') === 'named' &&
+      (selection.reserves || []).some(r => r && r.email === userEmail))
+  );
 
   const availableCount = availabilities.filter(a => a.is_available === true).length;
   const unavailableCount = availabilities.filter(a => a.is_available === false).length;
@@ -124,9 +135,9 @@ export default function SelectionCard({
     if (!selection.status === 'published' || !onSetAvailability) return null;
     return (
       <div className="border-t pt-4">
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <span className="text-sm font-medium text-gray-700">Your Availability:</span>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <Button size="sm" variant={myAvailability === true ? "default" : "outline"}
               className={cn(myAvailability === true && "bg-emerald-600 hover:bg-emerald-700")}
               onClick={() => onSetAvailability(true)} disabled={isSettingAvailability}>
@@ -137,6 +148,15 @@ export default function SelectionCard({
               onClick={() => onSetAvailability(false)} disabled={isSettingAvailability}>
               <XCircle className="w-4 h-4 mr-1" />Unavailable
             </Button>
+            {isMyMatch && (
+              <FoodChoiceSelect
+                club={club}
+                selection={selection}
+                email={userEmail}
+                availability={myRecord}
+                onSaved={onFoodSaved}
+              />
+            )}
           </div>
         </div>
         <Button variant="ghost" size="sm" onClick={() => setShowAvailability(!showAvailability)} className="w-full justify-between text-gray-600">

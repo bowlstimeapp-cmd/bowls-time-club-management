@@ -17,6 +17,10 @@
     "is_available": {
       "type": "boolean",
       "description": "Whether the member is available"
+    },
+    "food_choice": {
+      "type": "string",
+      "description": "Supper food option chosen by the member for a Friendly match. Cleared when the member is marked unavailable"
     }
   },
   "required": [
