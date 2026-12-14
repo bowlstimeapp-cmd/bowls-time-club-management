@@ -47,6 +47,7 @@ import AddMemberModal from '@/components/member/AddMemberModal';
 import BulkUploadModal from '@/components/member/BulkUploadModal';
 import MergeMembersDialog from '@/components/member/MergeMembersDialog';
 import ChangeMemberEmailDialog from '@/components/member/ChangeMemberEmailDialog';
+import RemoveMemberDialog from '@/components/member/RemoveMemberDialog';
 
 // Role pill config
 const roleMeta = {
@@ -226,6 +227,7 @@ export default function ClubAdmin() {
   const [emailSending, setEmailSending] = useState(false);
   const [emailSuccess, setEmailSuccess] = useState(false);
   const [emailChangeMember, setEmailChangeMember] = useState(null);
+  const [removeTarget, setRemoveTarget] = useState(null);
 
   const queryClient = useQueryClient();
 
@@ -304,10 +306,24 @@ export default function ClubAdmin() {
   });
 
   const deleteMembershipMutation = useMutation({
-    mutationFn: (id) => base44.functions.invoke('removeMember', { membershipId: id }),
-    onSuccess: () => {
+    mutationFn: ({ membershipId, deleteAccount }) =>
+      base44.functions.invoke('removeMember', { membershipId, deleteAccount }),
+    onSuccess: (res, variables) => {
       queryClient.invalidateQueries({ queryKey: ['clubMemberships'] });
-      toast.success('Member removed');
+      const result = res?.data ?? {};
+      if (variables.deleteAccount) {
+        if (result.accountDeleted === false) {
+          toast.warning(result.accountError || 'Their data was deleted, but the account could not be removed. Remove it from App Users.');
+        } else {
+          toast.success('Member account and all their data deleted');
+        }
+      } else {
+        toast.success('Member removed');
+      }
+      setRemoveTarget(null);
+    },
+    onError: (e) => {
+      toast.error(e?.response?.data?.error || e?.message || 'Failed to remove member');
     },
   });
 
@@ -795,7 +811,7 @@ export default function ClubAdmin() {
                           <MemberCard
                             member={member}
                             onSelect={setSelectedMember}
-                            onRemove={(id) => deleteMembershipMutation.mutate(id)}
+                            onRemove={(id) => setRemoveTarget(memberships.find(m => m.id === id) || null)}
                             isSelf={member.user_email === user?.email}
                             payment={paymentByEmail[member.user_email]}
                             isMergeMode={mergeMode}
@@ -852,7 +868,7 @@ export default function ClubAdmin() {
                         <MemberCard
                           member={member}
                           onSelect={setSelectedMember}
-                          onRemove={(id) => deleteMembershipMutation.mutate(id)}
+                          onRemove={(id) => setRemoveTarget(memberships.find(m => m.id === id) || null)}
                           isSelf={false}
                           payment={paymentByEmail[member.user_email]}
                           isPlatformAdmin={isPlatformAdmin}
@@ -984,6 +1000,14 @@ export default function ClubAdmin() {
           isClubAdmin={isClubAdmin && !isPlatformAdmin}
           onClose={() => setEmailChangeMember(null)}
           onComplete={() => queryClient.invalidateQueries({ queryKey: ['clubMemberships'] })}
+        />
+
+        <RemoveMemberDialog
+          open={!!removeTarget}
+          member={removeTarget}
+          isLoading={deleteMembershipMutation.isPending}
+          onClose={() => setRemoveTarget(null)}
+          onConfirm={(deleteAccount) => deleteMembershipMutation.mutate({ membershipId: removeTarget.id, deleteAccount })}
         />
 
         {/* Delete All Members Confirmation */}
