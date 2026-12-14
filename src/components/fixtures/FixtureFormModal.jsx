@@ -52,9 +52,9 @@ export default function FixtureFormModal({ open, onClose, fixture, competitions,
         const res = await base44.functions.invoke('createFixture', { ...formData, club_id: clubId });
         if (res.data.success) {
           if (!res.data.draftSelectionCreated) {
-            toast.warning(res.data.selectionMessage || 'No matching selection type found');
+            toast.warning(res.data.selectionMessage || 'Fixture created, but the draft selection could not be generated');
           } else {
-            toast.success('Fixture created — draft selection generated');
+            toast.success('Fixture created — draft selection added to Drafts');
           }
           onSaved();
           onClose();

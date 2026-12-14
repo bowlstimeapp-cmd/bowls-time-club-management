@@ -29,6 +29,23 @@ export function matchSelectionType(competitionName) {
   return SELECTION_ENUM.find((e) => e.toLowerCase() === name) || null;
 }
 
+/**
+ * The draft selection's details, mirrored from the fixture it belongs to:
+ * match type, opponent, date, start/finish time and venue.
+ * Used by createFixture and updateFixture so the two always agree.
+ */
+export function selectionFieldsFromFixture(fixture, competition) {
+  const venue = fixture.venue === 'Home' || fixture.venue === 'Away' ? fixture.venue : '';
+  return {
+    competition: (competition?.name || '').trim(),
+    match_date: fixture.date,
+    match_start_time: fixture.time || '',
+    match_end_time: fixture.finish_time || '',
+    opponent: fixture.opponent || '',
+    friendly_location: venue,
+  };
+}
+
 /** Any approved member of the club (platform admins always pass). */
 export async function verifyApprovedMember(base44, user, clubId) {
   if (isPlatformAdmin(user)) return true;

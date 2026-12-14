@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
-import { verifyClubAdmin, verifyBelongsToClub, SELECTION_ENUM, normaliseFixtureGender } from '../../shared/fixtureHelpers.ts';
+import { verifyClubAdmin, verifyBelongsToClub, normaliseFixtureGender, selectionFieldsFromFixture } from '../../shared/fixtureHelpers.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -30,33 +30,22 @@ Deno.serve(async (req) => {
       gender: normaliseFixtureGender(gender),
     });
 
-    // Try to match Competition.name against the TeamSelection competition enum
-    const compNameLower = (competition.name || '').trim().toLowerCase();
-    const matchedEnum = SELECTION_ENUM.find(e => e.toLowerCase() === compNameLower);
-
+    // Every fixture gets its own draft selection so the selector can pick a team
     let draftSelectionCreated = false;
     let selectionMessage = '';
 
-    if (matchedEnum) {
-      try {
-        await base44.asServiceRole.entities.TeamSelection.create({
-          club_id,
-          competition: matchedEnum,
-          match_date: date,
-          match_start_time: time,
-          match_end_time: finish_time || '',
-          opponent: opponent || '',
-          home_rinks: competition.home_rinks || 2,
-          status: 'draft',
-          selector_email: user.email,
-          fixture_id: fixture.id,
-        });
-        draftSelectionCreated = true;
-      } catch (e) {
-        selectionMessage = `Failed to create draft selection: ${e.message}`;
-      }
-    } else {
-      selectionMessage = `No matching selection type for '${competition.name}' — create the selection manually`;
+    try {
+      await base44.asServiceRole.entities.TeamSelection.create({
+        club_id,
+        ...selectionFieldsFromFixture(fixture, competition),
+        home_rinks: competition.home_rinks || 2,
+        status: 'draft',
+        selector_email: user.email,
+        fixture_id: fixture.id,
+      });
+      draftSelectionCreated = true;
+    } catch (e) {
+      selectionMessage = `Failed to create draft selection: ${e.message}`;
     }
 
     return Response.json({
