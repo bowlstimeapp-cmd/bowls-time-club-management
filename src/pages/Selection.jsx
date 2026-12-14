@@ -22,6 +22,7 @@ import {
   Eye, 
   Users,
   Calendar,
+  CalendarDays,
   CheckCircle,
   XCircle,
   User,
@@ -31,6 +32,7 @@ import {
   Settings,
   History,
   BarChart3,
+  ChevronDown,
 } from 'lucide-react';
 import { format, parseISO, isAfter, startOfDay } from 'date-fns';
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
@@ -45,9 +47,16 @@ import SelectionAuditLogDialog from '@/components/selection/SelectionAuditLogDia
 import AssignedMatchesCard from '@/components/selection/AssignedMatchesCard';
 import useClubCompetitions from '@/hooks/useClubCompetitions';
 import ClubSquadsDialog from '@/components/selection/ClubSquadsDialog';
+import ClubFixturesPanel from '@/components/fixtures/ClubFixturesPanel';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default function Selection() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const clubId = searchParams.get('clubId');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -256,6 +265,30 @@ export default function Selection() {
   const isSA = isSelector || user?.role === 'admin';
   const competitionColours = club?.selection_competition_colours || {};
 
+  // Fixtures live here as a tab whenever the club has leagues enabled
+  const showLeagues = club?.module_leagues !== false || club?.club_tier === 'free';
+  const tabsGridClass = isSelector
+    ? (showLeagues ? 'grid-cols-3 sm:grid-cols-5' : 'grid-cols-2 sm:grid-cols-4')
+    : (showLeagues ? 'grid-cols-3' : 'grid-cols-2');
+
+  // Keep the open tab in the URL (?tab=fixtures) so links and refreshes land on it
+  const tabParam = searchParams.get('tab');
+  useEffect(() => {
+    if (!tabParam) { setActiveTab('published'); return; }
+    if (tabParam === 'fixtures' && !showLeagues) return;
+    if (['published', 'myselections', 'fixtures', 'drafts', 'archive'].includes(tabParam)) {
+      setActiveTab(tabParam);
+    }
+  }, [tabParam, showLeagues]);
+
+  const handleTabChange = (value) => {
+    setActiveTab(value);
+    const params = new URLSearchParams(searchParams);
+    if (value === 'published') params.delete('tab');
+    else params.set('tab', value);
+    setSearchParams(params, { replace: true });
+  };
+
   // Auto-archive selections where match_date has passed (run once after data loads, selectors only)
   useEffect(() => {
     if (archiveRun || !selections.length || !isSelector) return;
@@ -350,7 +383,7 @@ export default function Selection() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-emerald-50">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className={`mx-auto px-4 sm:px-6 lg:px-8 py-8 ${activeTab === 'fixtures' ? 'max-w-6xl' : 'max-w-5xl'}`}>
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -366,24 +399,35 @@ export default function Selection() {
           </div>
           {isSA && (
             <div className="flex items-center gap-2 flex-wrap">
-              <Button variant="outline" onClick={() => setSquadsOpen(true)}>
-                <Users className="w-4 h-4 mr-2" />
-                Squads
-              </Button>
-              <Link to={createPageUrl('SelectionReport') + `?clubId=${clubId}`}>
-                <Button variant="outline">
-                  <BarChart3 className="w-4 h-4 mr-2" />
-                  Selection Report
-                </Button>
-              </Link>
-              <Button variant="outline" onClick={() => setAuditLogOpen(true)}>
-                <History className="w-4 h-4 mr-2" />
-                Audit Log
-              </Button>
-              <Button variant="outline" onClick={() => setColourSettingsOpen(true)}>
-                <Settings className="w-4 h-4 mr-2" />
-                Settings
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline">
+                    <Settings className="w-4 h-4 mr-2" />
+                    Admin
+                    <ChevronDown className="w-4 h-4 ml-1" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => setSquadsOpen(true)}>
+                    <Users className="w-4 h-4 mr-2" />
+                    Squads
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to={createPageUrl('SelectionReport') + `?clubId=${clubId}`}>
+                      <BarChart3 className="w-4 h-4 mr-2" />
+                      Selection Report
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setAuditLogOpen(true)}>
+                    <History className="w-4 h-4 mr-2" />
+                    Audit Log
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setColourSettingsOpen(true)}>
+                    <Settings className="w-4 h-4 mr-2" />
+                    Settings
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
               <Link to={createPageUrl('SelectionEditor') + `?clubId=${clubId}`}>
                 <Button className="bg-emerald-600 hover:bg-emerald-700">
                   <Plus className="w-4 h-4 mr-2" />
@@ -396,7 +440,8 @@ export default function Selection() {
 
         <AssignedMatchesCard selections={selections} userEmail={user?.email} clubId={clubId} />
 
-        {/* Competition Filter */}        <motion.div
+        {/* Competition Filter — not used by the Fixtures tab */}
+        {activeTab !== 'fixtures' && <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.05 }}
@@ -417,33 +462,39 @@ export default function Selection() {
             </Select>
             <GreenFilter club={club} value={greenFilter} onChange={setGreenFilter} label="Green" />
           </div>
-        </motion.div>
+        </motion.div>}
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
         >
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className={`grid w-full mb-6 h-auto gap-1 ${isSelector ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2'}`}>
-              <TabsTrigger value="published" className="min-w-0 flex items-center justify-center gap-1 px-2 text-xs sm:gap-2 sm:px-3 sm:text-sm whitespace-nowrap">
-                <Eye className="w-4 h-4" />
-                Published ({publishedSelections.length})
+          <Tabs value={activeTab} onValueChange={handleTabChange}>
+            <TabsList className={`grid w-full mb-6 h-auto gap-1 ${tabsGridClass}`}>
+              <TabsTrigger value="published" className="min-w-0 gap-1 px-1.5 text-[11px] sm:gap-2 sm:px-3 sm:text-sm">
+                <Eye className="w-4 h-4 hidden sm:block" />
+                <span className="truncate">Published ({publishedSelections.length})</span>
               </TabsTrigger>
-              <TabsTrigger value="myselections" className="min-w-0 flex items-center justify-center gap-1 px-2 text-xs sm:gap-2 sm:px-3 sm:text-sm whitespace-nowrap">
-                <User className="w-4 h-4" />
-                My Matches ({mySelections.length})
+              <TabsTrigger value="myselections" className="min-w-0 gap-1 px-1.5 text-[11px] sm:gap-2 sm:px-3 sm:text-sm">
+                <User className="w-4 h-4 hidden sm:block" />
+                <span className="truncate">My Matches ({mySelections.length})</span>
               </TabsTrigger>
-              {isSelector && (
-                <TabsTrigger value="drafts" className="min-w-0 flex items-center justify-center gap-1 px-2 text-xs sm:gap-2 sm:px-3 sm:text-sm whitespace-nowrap">
-                  <Calendar className="w-4 h-4" />
-                  Drafts ({draftSelections.length})
+              {showLeagues && (
+                <TabsTrigger value="fixtures" className="min-w-0 gap-1 px-1.5 text-[11px] sm:gap-2 sm:px-3 sm:text-sm">
+                  <CalendarDays className="w-4 h-4 hidden sm:block" />
+                  <span className="truncate">Fixtures</span>
                 </TabsTrigger>
               )}
               {isSelector && (
-                <TabsTrigger value="archive" className="flex items-center gap-2">
-                  <Archive className="w-4 h-4" />
-                  Archive ({archivedSelections.length})
+                <TabsTrigger value="drafts" className="min-w-0 gap-1 px-1.5 text-[11px] sm:gap-2 sm:px-3 sm:text-sm">
+                  <Calendar className="w-4 h-4 hidden sm:block" />
+                  <span className="truncate">Drafts ({draftSelections.length})</span>
+                </TabsTrigger>
+              )}
+              {isSelector && (
+                <TabsTrigger value="archive" className="min-w-0 gap-1 px-1.5 text-[11px] sm:gap-2 sm:px-3 sm:text-sm">
+                  <Archive className="w-4 h-4 hidden sm:block" />
+                  <span className="truncate">Archive ({archivedSelections.length})</span>
                 </TabsTrigger>
               )}
             </TabsList>
@@ -595,6 +646,12 @@ export default function Selection() {
                 <EmptyState title="No matches found" description="You haven't been selected for any matches yet" />
               )}
             </TabsContent>
+
+            {showLeagues && (
+              <TabsContent value="fixtures">
+                <ClubFixturesPanel clubId={clubId} />
+              </TabsContent>
+            )}
 
             {isSelector && (
               <TabsContent value="drafts">

@@ -237,6 +237,11 @@ export default function Layout({ children, currentPageName }) {
   const showSelection = club?.module_selection !== false || isFreeClub;
   const showCompetitions = club?.module_competitions !== false || isFreeClub;
   const showLeagues = club?.module_leagues !== false || isFreeClub;
+  // Fixtures live inside the Selection page as a tab. Clubs that run leagues but
+  // have the Selection module switched off keep the standalone Fixtures page.
+  const fixturesUrl = showSelection
+    ? createPageUrl('Selection') + `?clubId=${clubId}&tab=fixtures`
+    : createPageUrl('ClubFixtures') + `?clubId=${clubId}`;
 
   // Mobile menu — sections mirror the desktop dropdown groups
   const mobilePlainLinks = [
@@ -258,7 +263,7 @@ export default function Layout({ children, currentPageName }) {
       items: [
         { name: 'Match Selection', href: createPageUrl('Selection') + `?clubId=${clubId}`, icon: ClipboardList },
         { name: 'Matches Availability', href: createPageUrl('CompetitionAvailability') + `?clubId=${clubId}`, icon: Star },
-        ...(showLeagues ? [{ name: 'Club Fixtures', href: createPageUrl('ClubFixtures') + `?clubId=${clubId}`, icon: CalendarDays }] : []),
+        ...(showLeagues ? [{ name: 'Club Fixtures', href: fixturesUrl, icon: CalendarDays }] : []),
         ...(isSelector ? [{ name: 'Squads', href: createPageUrl('Squads') + `?clubId=${clubId}`, icon: Users }] : []),
         ],
         }] : []),
@@ -284,7 +289,7 @@ export default function Layout({ children, currentPageName }) {
       title: 'Admin', icon: ShieldCheck,
       items: [
         ...(showLeagues ? [{ name: 'Leagues', href: createPageUrl('LeagueAdmin') + `?clubId=${clubId}`, icon: Table2 }] : []),
-        ...(showLeagues ? [{ name: 'Fixtures', href: createPageUrl('ClubFixtures') + `?clubId=${clubId}`, icon: CalendarDays }] : []),
+        ...(!showSelection && showLeagues ? [{ name: 'Fixtures', href: fixturesUrl, icon: CalendarDays }] : []),
         { name: 'Bookings Admin', href: createPageUrl('AdminBookings') + `?clubId=${clubId}`, icon: ShieldCheck },
         { name: 'TV Display', href: createPageUrl('RinkDisplayTV') + `?clubId=${clubId}`, icon: Calendar },
         { name: 'Members', href: createPageUrl('ClubAdmin') + `?clubId=${clubId}`, icon: Users },
@@ -320,7 +325,7 @@ export default function Layout({ children, currentPageName }) {
     ...(showHome ? [{ label: 'Home', href: createPageUrl('ClubHome') + `?clubId=${clubId}`, icon: Building2 }] : []),
     ...(showRinkBooking ? [{ label: 'Book', href: createPageUrl('BookRink') + `?clubId=${clubId}`, icon: Calendar }] : []),
     ...(showSelection ? [{ label: 'Selection', href: createPageUrl('Selection') + `?clubId=${clubId}`, icon: ClipboardList }] : []),
-    ...(showLeagues ? [{ label: 'Fixtures', href: createPageUrl(isClubAdmin ? 'LeagueAdmin' : 'LeagueView') + `?clubId=${clubId}`, icon: Table2 }] : []),
+    ...(showLeagues ? [{ label: 'Fixtures', href: fixturesUrl, icon: CalendarDays }] : []),
     ...((club?.module_messaging || isFreeClub) ? [{ label: 'Chat', href: createPageUrl('ClubMessaging') + `?clubId=${clubId}`, icon: MessagesSquare, unread: unreadCount > 0 }] : []),
   ];
   // Kiosk: only Book a Rink and My Bookings, no More tab
@@ -350,7 +355,7 @@ export default function Layout({ children, currentPageName }) {
         ] : []),
         ...(showLeagues ? [
           { name: 'My Teams', href: createPageUrl('MyLeagueTeam') + `?clubId=${clubId}`, icon: Users },
-          { name: 'Fixtures', href: createPageUrl('ClubFixtures') + `?clubId=${clubId}`, icon: CalendarDays },
+          { name: 'Fixtures', href: fixturesUrl, icon: CalendarDays },
           { name: 'Leagues', href: createPageUrl(isClubAdmin ? 'LeagueAdmin' : 'LeagueView') + `?clubId=${clubId}`, icon: Table2 },
         ] : []),
         { name: 'Score Prediction', href: createPageUrl('ScorePrediction') + `?clubId=${clubId}`, icon: Target },
@@ -404,8 +409,13 @@ export default function Layout({ children, currentPageName }) {
     : '';
 
   const isActive = (href) => {
-    const [path] = href.split('?');
-    return location.pathname === path;
+    const [path, search] = href.split('?');
+    if (location.pathname !== path) return false;
+    // The Fixtures tab lives inside the Selection page, so tell the two apart by tab
+    const linkTab = new URLSearchParams(search || '').get('tab');
+    const currentTab = new URLSearchParams(location.search).get('tab');
+    if (linkTab === 'fixtures' || currentTab === 'fixtures') return linkTab === currentTab;
+    return true;
   };
 
   return (
@@ -526,7 +536,7 @@ export default function Layout({ children, currentPageName }) {
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" className={cn(
                         "flex items-center gap-1 text-sm font-medium",
-                        (isActive(createPageUrl('Selection')) || isActive(createPageUrl('ClubFixtures')))
+                        (location.pathname === createPageUrl('Selection') || location.pathname === createPageUrl('ClubFixtures'))
                           ? "text-emerald-700"
                           : "text-gray-600 hover:text-gray-900"
                       )}>
@@ -550,7 +560,7 @@ export default function Layout({ children, currentPageName }) {
                       </DropdownMenuItem>
                       {(club?.module_leagues !== false || isFreeClub) && (
                         <DropdownMenuItem asChild>
-                          <Link to={createPageUrl('ClubFixtures') + `?clubId=${clubId}`} className="cursor-pointer">
+                          <Link to={fixturesUrl} className="cursor-pointer">
                             <CalendarDays className="w-4 h-4 mr-2" />
                             Club Fixtures
                           </Link>
@@ -712,7 +722,7 @@ export default function Layout({ children, currentPageName }) {
                       )}
                       {(club?.module_leagues !== false || isFreeClub) && (
                         <DropdownMenuItem asChild>
-                          <Link to={createPageUrl('ClubFixtures') + `?clubId=${clubId}`} className="cursor-pointer">
+                          <Link to={fixturesUrl} className="cursor-pointer">
                             <CalendarDays className="w-4 h-4 mr-2" />
                             Fixtures
                           </Link>
