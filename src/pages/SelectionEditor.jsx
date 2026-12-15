@@ -164,7 +164,7 @@ export default function SelectionEditor() {
     if (existingSelection) {
       setCompetition(existingSelection.competition);
       setMatchDate(existingSelection.match_date);
-      setMatchName(existingSelection.match_name || '');
+      setMatchName(existingSelection.match_name || existingSelection.opponent || '');
       setSelections(existingSelection.selections || {});
       setSelectionNames(existingSelection.selection_names || {});
       setOriginalSelections(existingSelection.selections || {});
@@ -1571,7 +1571,7 @@ export default function SelectionEditor() {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            {generateTimeSlots().map((time) =>
+                            {[...new Set([...generateTimeSlots(), ...(matchStartTime ? [matchStartTime] : [])])].sort().map((time) =>
                           <SelectItem key={time} value={time}>{time}</SelectItem>
                           )}
                           </SelectContent>
@@ -1593,7 +1593,8 @@ export default function SelectionEditor() {
                             });
                             const closingTime = activeRinkConfig.closing_time || '21:00';
                             if (!endTimes.includes(closingTime)) endTimes.push(closingTime);
-                            return [...new Set(endTimes)].map((endTime) =>
+                            if (matchEndTime) endTimes.push(matchEndTime);
+                            return [...new Set(endTimes)].sort().map((endTime) =>
                             <SelectItem key={endTime} value={endTime}>{endTime}</SelectItem>
                             );
                           })()}

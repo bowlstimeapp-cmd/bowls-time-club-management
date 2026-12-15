@@ -42,6 +42,7 @@ export function selectionFieldsFromFixture(fixture, competition) {
     match_start_time: fixture.time || '',
     match_end_time: fixture.finish_time || '',
     opponent: fixture.opponent || '',
+    match_name: fixture.opponent || '',
     friendly_location: venue,
   };
 }
