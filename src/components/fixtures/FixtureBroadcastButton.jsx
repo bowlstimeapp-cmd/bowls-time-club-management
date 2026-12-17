@@ -39,11 +39,11 @@ export default function FixtureBroadcastButton({ fixture, clubId, interestCount 
       }
       toast.success(isBroadcast
         ? 'Sign-up closed. The fixture is no longer shown to members.'
-        : 'Fixture broadcast. Members can now sign up on their dashboard.');
+        : 'Sign-up requested. Members can now sign up on their dashboard.');
       queryClient.invalidateQueries({ queryKey: ['clubFixtures', clubId] });
       queryClient.invalidateQueries({ queryKey: ['upcomingClubFixtures', clubId] });
     } catch (error) {
-      toast.error(error.response?.data?.error || 'Failed to update broadcast');
+      toast.error(error.response?.data?.error || 'Failed to update sign-up');
     } finally {
       setSaving(false);
       setConfirmOpen(false);
@@ -66,14 +66,14 @@ export default function FixtureBroadcastButton({ fixture, clubId, interestCount 
           htmlFor={`broadcast-${fixture.id}`}
           className="text-xs font-medium text-emerald-700 cursor-pointer select-none"
         >
-          Broadcast
+          Ask for sign-up
         </label>
         <Switch
           id={`broadcast-${fixture.id}`}
           checked={isBroadcast}
           disabled={saving}
           onCheckedChange={handleToggle}
-          aria-label="Broadcast fixture to members for sign-up"
+          aria-label="Ask members to sign up for this fixture"
         />
         {saving && <Loader2 className="w-3 h-3 animate-spin text-gray-500" />}
       </div>
@@ -81,21 +81,21 @@ export default function FixtureBroadcastButton({ fixture, clubId, interestCount 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Stop broadcasting this fixture?</AlertDialogTitle>
+            <AlertDialogTitle>Stop asking for sign-ups?</AlertDialogTitle>
             <AlertDialogDescription>
               {interestCount} {interestCount === 1 ? 'member has' : 'members have'} signed up. Their sign-ups stay
               recorded for selectors, but the fixture will be removed from members' dashboards and no more sign-ups
-              will be accepted. Stop broadcasting?
+              will be accepted.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={saving}>Keep broadcasting</AlertDialogCancel>
+            <AlertDialogCancel disabled={saving}>Keep asking</AlertDialogCancel>
             <AlertDialogAction
               disabled={saving}
               onClick={(e) => { e.preventDefault(); run(); }}
               className="bg-red-600 hover:bg-red-700"
             >
-              Stop broadcasting
+              Stop asking
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

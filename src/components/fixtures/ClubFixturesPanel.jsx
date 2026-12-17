@@ -14,10 +14,12 @@ import FixtureBroadcastButton from '@/components/fixtures/FixtureBroadcastButton
 import useFixtureInterests from '@/hooks/useFixtureInterests';
 import useClubCompetitions from '@/hooks/useClubCompetitions';
 import { fixtureGender } from '@/lib/fixtureGender';
+import { useConfirm } from '@/lib/ConfirmContext';
 
 export default function ClubFixturesPanel({ clubId }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const confirm = useConfirm();
 
   const [user, setUser] = useState(null);
   const [showFormModal, setShowFormModal] = useState(false);
@@ -85,7 +87,12 @@ export default function ClubFixturesPanel({ clubId }) {
   };
 
   const handleDelete = async (fixture) => {
-    if (!window.confirm('Delete this fixture? Linked selections and bookings will NOT be deleted.')) return;
+    const ok = await confirm({
+      title: 'Delete this fixture?',
+      description: 'The fixture is removed. Any linked team sheet and rink bookings are kept.',
+      confirmLabel: 'Delete',
+    });
+    if (!ok) return;
     try {
       const res = await base44.functions.invoke('deleteFixture', { fixtureId: fixture.id, club_id: clubId });
       if (res.data.success) {
@@ -127,7 +134,7 @@ export default function ClubFixturesPanel({ clubId }) {
                 <th className="text-left px-4 py-3 text-sm font-semibold text-gray-600">Date</th>
                 <th className="text-left px-4 py-3 text-sm font-semibold text-gray-600">Time</th>
                 <th className="text-left px-4 py-3 text-sm font-semibold text-gray-600">Venue</th>
-                <th className="text-left px-4 py-3 text-sm font-semibold text-gray-600">Interested</th>
+                <th className="text-left px-4 py-3 text-sm font-semibold text-gray-600">Available</th>
                 <th className="text-left px-4 py-3 text-sm font-semibold text-gray-600">Notes</th>
                 {(isClubAdmin || isSelector) && <th className="text-right px-4 py-3 text-sm font-semibold text-gray-600">Actions</th>}
               </tr>

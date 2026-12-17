@@ -155,7 +155,7 @@ export default function FixtureFormModal({ open, onClose, fixture, competitions,
           </div>
           <div className="flex items-start justify-between gap-3 rounded-lg border p-3">
             <div className="min-w-0">
-              <Label htmlFor="broadcast-switch" className="cursor-pointer">Broadcast to members for sign-up</Label>
+              <Label htmlFor="broadcast-switch" className="cursor-pointer">Ask members to sign up</Label>
               <p className="text-xs text-gray-500 mt-1">Members will see this fixture on their dashboard and can say they're available.</p>
             </div>
             <Switch

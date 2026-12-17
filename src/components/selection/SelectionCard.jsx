@@ -159,27 +159,31 @@ export default function SelectionCard({
             )}
           </div>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => setShowAvailability(!showAvailability)} className="w-full justify-between text-gray-600">
-          <span className="flex items-center gap-2">
-            <span className="flex items-center gap-1 text-emerald-600"><CheckCircle className="w-4 h-4" /> {availableCount}</span>
-            <span className="flex items-center gap-1 text-red-600"><XCircle className="w-4 h-4" /> {unavailableCount}</span>
-          </span>
-          {showAvailability ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-        </Button>
-        {showAvailability && (
-          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
-            {members.map(member => {
-              const status = getAvailabilityStatus(member.user_email);
-              return (
-                <div key={member.id} className="flex items-center gap-2 text-sm p-2 rounded-lg bg-gray-50">
-                  {status === true ? <CheckCircle className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                    : status === false ? <XCircle className="w-4 h-4 text-red-600 flex-shrink-0" />
-                    : <div className="w-4 h-4 rounded-full border-2 border-gray-300 flex-shrink-0" />}
-                  <span className="truncate">{member.user_name}</span>
-                </div>
-              );
-            })}
-          </div>
+        {isSelector && (
+          <>
+            <Button variant="ghost" size="sm" onClick={() => setShowAvailability(!showAvailability)} className="w-full justify-between text-gray-600">
+              <span className="flex items-center gap-2">
+                <span className="flex items-center gap-1 text-emerald-600"><CheckCircle className="w-4 h-4" /> {availableCount}</span>
+                <span className="flex items-center gap-1 text-red-600"><XCircle className="w-4 h-4" /> {unavailableCount}</span>
+              </span>
+              {showAvailability ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </Button>
+            {showAvailability && (
+              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                {members.map(member => {
+                  const status = getAvailabilityStatus(member.user_email);
+                  return (
+                    <div key={member.id} className="flex items-center gap-2 text-sm p-2 rounded-lg bg-gray-50">
+                      {status === true ? <CheckCircle className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                        : status === false ? <XCircle className="w-4 h-4 text-red-600 flex-shrink-0" />
+                        : <div className="w-4 h-4 rounded-full border-2 border-gray-300 flex-shrink-0" />}
+                      <span className="truncate">{member.user_name}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </>
         )}
       </div>
     );

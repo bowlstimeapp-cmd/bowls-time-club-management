@@ -35,6 +35,7 @@ import {
 import { toast } from "sonner";
 import { Link, useSearchParams } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
+import { useConfirm } from '@/lib/ConfirmContext';
 
 const statusOptions = [
   { value: 'not_contacted', label: 'Not Contacted', color: 'bg-gray-100 text-gray-800' },
@@ -59,6 +60,7 @@ export default function OpenCompetitions() {
   });
 
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
 
   useEffect(() => {
     const loadUser = async () => {

@@ -9,12 +9,14 @@ import { Plus, ShieldCheck, Users } from 'lucide-react';
 import useClubSquads from '@/hooks/useClubSquads';
 import SquadCard from '@/components/selection/SquadCard';
 import SquadEditorForm from '@/components/selection/SquadEditorForm';
+import { useConfirm } from '@/lib/ConfirmContext';
 
 /** Manage club squads on a full page — same squads as the Selection page dialog. */
 export default function Squads() {
   const [searchParams] = useSearchParams();
   const clubId = searchParams.get('clubId');
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const [user, setUser] = useState(null);
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -70,7 +72,12 @@ export default function Squads() {
   };
 
   const remove = async (squad) => {
-    if (!window.confirm(`Delete the squad "${squad.name}"? Selections keep their team but lose the squad link.`)) return;
+    const ok = await confirm({
+      title: 'Delete this squad?',
+      description: `"${squad.name}" is removed. Team sheets keep their players but lose the squad link.`,
+      confirmLabel: 'Delete',
+    });
+    if (!ok) return;
     await deleteSquad(squad.id);
   };
 

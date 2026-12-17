@@ -32,6 +32,7 @@ import { toast } from "sonner";
 import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { markOnboardingComplete } from '@/lib/onboardingChecklist';
+import { useConfirm } from '@/lib/ConfirmContext';
 
 // ─── Tab definitions ──────────────────────────────────────────────────────────
 const TABS = [
@@ -70,6 +71,7 @@ export default function ClubSettings() {
   const clubId = searchParams.get('clubId');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
   const [user, setUser] = useState(null);
   const [activeTab, setActiveTab] = useState('general');
 
@@ -308,8 +310,13 @@ export default function ClubSettings() {
     }
   };
 
-  const handleDeleteCompetition = (comp) => {
-    if (!window.confirm(`Delete ${comp.name}? This removes it from match selection and availability.`)) return;
+  const handleDeleteCompetition = async (comp) => {
+    const ok = await confirm({
+      title: 'Delete competition?',
+      description: `"${comp.name}" is removed from match selection and from members' availability choices.`,
+      confirmLabel: 'Delete',
+    });
+    if (!ok) return;
     deleteCompetition.mutate(comp.id);
   };
 
