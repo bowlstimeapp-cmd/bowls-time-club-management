@@ -43,6 +43,14 @@
       "type": "boolean",
       "default": true,
       "description": "Whether context-sensitive help pop-ups are shown on admin pages"
+    },
+    "availability_section_order": {
+      "type": "array",
+      "default": [],
+      "description": "The order the member has chosen for the sections on the My Availability page (matches, fixtures, matchTypes, holidays)",
+      "items": {
+        "type": "string"
+      }
     }
   },
   "required": [
