@@ -4,12 +4,10 @@ import { Button } from '@/components/ui/button';
 import { Pencil } from 'lucide-react';
 import useClubSquads from '@/hooks/useClubSquads';
 import SquadEditorForm from '@/components/selection/SquadEditorForm';
-import { useConfirm } from '@/lib/ConfirmContext';
 
 /** Add, edit and delete squads for a club (selectors and admins). */
 export default function ClubSquadsDialog({ open, onOpenChange, clubId, members = [] }) {
   const { squads, saveSquad, deleteSquad } = useClubSquads(clubId);
-  const confirm = useConfirm();
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
 
@@ -33,12 +31,7 @@ export default function ClubSquadsDialog({ open, onOpenChange, clubId, members =
   };
 
   const remove = async (squad) => {
-    const ok = await confirm({
-      title: 'Delete this squad?',
-      description: `"${squad.name}" is removed. Team sheets keep their players but lose the squad link.`,
-      confirmLabel: 'Delete',
-    });
-    if (!ok) return;
+    if (!window.confirm(`Delete the squad "${squad.name}"? Selections keep their team but lose the squad link.`)) return;
     await deleteSquad(squad.id);
   };
 

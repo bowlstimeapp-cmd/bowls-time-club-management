@@ -69,7 +69,7 @@ export default function FixtureSignUpCell({
         <span className={`mt-1 inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${
           isBroadcast ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'
         }`}>
-          {isBroadcast ? 'Sign-up open' : 'Sign-up closed'}
+          {isBroadcast ? 'Broadcasting' : 'Not broadcast'}
         </span>
       </button>
 
