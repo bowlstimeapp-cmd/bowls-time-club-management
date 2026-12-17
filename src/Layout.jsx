@@ -70,15 +70,15 @@ const MODULE_PAGE_MAP = {
   SelectionEditor: { key: 'module_selection', name: 'Match Selection', desc: 'Create and publish team selections with availability tracking and automatic notifications.' },
   SelectionView: { key: 'module_selection', name: 'Match Selection', desc: 'Create and publish team selections with availability tracking and automatic notifications.' },
   Squads: { key: 'module_selection', name: 'Match Selection', desc: 'Create and publish team selections with availability tracking and automatic notifications.' },
-  ClubTournaments: { key: 'module_competitions', name: 'Club Competitions', desc: 'Run knockout and round-robin tournaments with automatic bracket generation and draw downloads.' },
-  TournamentEditor: { key: 'module_competitions', name: 'Club Competitions', desc: 'Run knockout and round-robin tournaments with automatic bracket generation and draw downloads.' },
-  TournamentView: { key: 'module_competitions', name: 'Club Competitions', desc: 'Run knockout and round-robin tournaments with automatic bracket generation and draw downloads.' },
-  OpenCompetitions: { key: 'module_competitions', name: 'Club Competitions', desc: 'Run knockout and round-robin tournaments with automatic bracket generation and draw downloads.' },
-  CompetitionRegistration: { key: 'module_competitions', name: 'Club Competitions', desc: 'Run knockout and round-robin tournaments with automatic bracket generation and draw downloads.' },
+  ClubTournaments: { key: 'module_competitions', name: 'Club Competitions', desc: 'Run knockout and round-robin competitions with automatic draw generation and downloads.' },
+  TournamentEditor: { key: 'module_competitions', name: 'Club Competitions', desc: 'Run knockout and round-robin competitions with automatic draw generation and downloads.' },
+  TournamentView: { key: 'module_competitions', name: 'Club Competitions', desc: 'Run knockout and round-robin competitions with automatic draw generation and downloads.' },
+  OpenCompetitions: { key: 'module_competitions', name: 'Club Competitions', desc: 'Run knockout and round-robin competitions with automatic draw generation and downloads.' },
+  CompetitionRegistration: { key: 'module_competitions', name: 'Club Competitions', desc: 'Run knockout and round-robin competitions with automatic draw generation and downloads.' },
   LeagueAdmin: { key: 'module_leagues', name: 'Leagues', desc: 'Run full round-robin leagues with automatic fixtures, standings, and printable tables.' },
   LeagueView: { key: 'module_leagues', name: 'Leagues', desc: 'Run full round-robin leagues with automatic fixtures, standings, and printable tables.' },
   ClubFixtures: { key: 'module_leagues', name: 'Fixtures', desc: 'Manage club fixtures with automatic rink booking and draft selection creation.' },
-  CompetitionAvailability: { key: 'module_selection', name: 'Matches Availability', desc: 'Indicate which match types you want to be considered for.' },
+  CompetitionAvailability: { key: 'module_selection', name: 'My Competitions', desc: 'Indicate which match types you want to be considered for.' },
   ClubHome: { key: 'module_homepage', name: 'Club Homepage', desc: 'Build a custom public-facing club homepage with news, match results, galleries, and more.' },
   ClubHomepageAdmin: { key: 'module_homepage', name: 'Club Homepage', desc: 'Build a custom public-facing club homepage with news, match results, galleries, and more.' },
   FunctionRoomAdmin: { key: 'module_function_rooms', name: 'Function Room Bookings', desc: 'Manage function room bookings, enquiries, and availability for your club facilities.' },
@@ -262,7 +262,7 @@ export default function Layout({ children, currentPageName }) {
       title: 'Selection', icon: ClipboardList,
       items: [
         { name: 'Match Selection', href: createPageUrl('Selection') + `?clubId=${clubId}`, icon: ClipboardList },
-        { name: 'Matches Availability', href: createPageUrl('CompetitionAvailability') + `?clubId=${clubId}`, icon: Star },
+        { name: 'My Competitions', href: createPageUrl('CompetitionAvailability') + `?clubId=${clubId}`, icon: Star },
         ...(showLeagues ? [{ name: 'Club Fixtures', href: fixturesUrl, icon: CalendarDays }] : []),
         ...(isSelector ? [{ name: 'Squads', href: createPageUrl('Squads') + `?clubId=${clubId}`, icon: Users }] : []),
         ],
@@ -351,7 +351,7 @@ export default function Layout({ children, currentPageName }) {
       items: [
         ...(showSelection ? [
           { name: 'Selection', href: createPageUrl('Selection') + `?clubId=${clubId}`, icon: ClipboardList },
-          { name: 'Matches Availability', href: createPageUrl('CompetitionAvailability') + `?clubId=${clubId}`, icon: Star },
+          { name: 'My Competitions', href: createPageUrl('CompetitionAvailability') + `?clubId=${clubId}`, icon: Star },
         ] : []),
         ...(showLeagues ? [
           { name: 'My Teams', href: createPageUrl('MyLeagueTeam') + `?clubId=${clubId}`, icon: Users },
@@ -555,7 +555,7 @@ export default function Layout({ children, currentPageName }) {
                       <DropdownMenuItem asChild>
                         <Link to={createPageUrl('CompetitionAvailability') + `?clubId=${clubId}`} className="cursor-pointer">
                           <Star className="w-4 h-4 mr-2" />
-                          Matches Availability
+                          My Competitions
                         </Link>
                       </DropdownMenuItem>
                       {(club?.module_leagues !== false || isFreeClub) && (

@@ -12,11 +12,13 @@ import { toast } from 'sonner';
 import { useSearchParams } from 'react-router-dom';
 import CompetitionFormDialog from '@/components/selection/CompetitionFormDialog';
 import useClubCompetitions from '@/hooks/useClubCompetitions';
+import { useConfirm } from '@/lib/ConfirmContext';
 
 export default function CompetitionAvailability() {
   const [searchParams] = useSearchParams();
   const clubId = searchParams.get('clubId');
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
 
   const [user, setUser] = useState(null);
   const [selectedIds, setSelectedIds] = useState([]);
@@ -138,7 +140,12 @@ export default function CompetitionAvailability() {
   };
 
   const handleCompDelete = async (comp) => {
-    if (!window.confirm(`Delete competition "${comp.name}"?`)) return;
+    const ok = await confirm({
+      title: 'Delete competition?',
+      description: `"${comp.name}" is removed from match selection and from members' availability choices.`,
+      confirmLabel: 'Delete',
+    });
+    if (!ok) return;
     try {
       await deleteCompetition.mutateAsync(comp.id);
     } catch {
@@ -176,7 +183,7 @@ export default function CompetitionAvailability() {
     <div className="max-w-4xl mx-auto p-4 sm:p-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Games I Want To Play In</h1>
+          <h1 className="text-2xl font-bold text-gray-900">My Competitions</h1>
           <p className="text-sm text-gray-500 mt-1">Select the competitions you'd like to be considered for</p>
         </div>
         {isSelectorOrAdmin && (

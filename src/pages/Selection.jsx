@@ -40,6 +40,7 @@ import { createPageUrl } from '@/utils';
 import SelectionCard from '@/components/selection/SelectionCard';
 import SelectionTableView from '@/components/selection/SelectionTableView';
 import AdminAvailabilityModal from '@/components/selection/AdminAvailabilityModal';
+import { useConfirm } from '@/lib/ConfirmContext';
 import SelectionTour from '@/components/tour/SelectionTour';
 import { getTourPausedStep, clearTourPause, dismissTour, hasTourBeenDismissed } from '@/components/tour/NewUserTour';
 import SelectionColourSettings from '@/components/selection/SelectionColourSettings';
@@ -60,6 +61,7 @@ export default function Selection() {
   const clubId = searchParams.get('clubId');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
   const [user, setUser] = useState(null);
   const [activeTab, setActiveTab] = useState('published');
   const [competitionFilter, setCompetitionFilter] = useState('all');
@@ -134,10 +136,14 @@ export default function Selection() {
     enabled: !!clubId && !!user?.email,
   });
 
+  // Only selectors and admins need every member's answer; members load just their own
+  const canViewAllAvailabilities =
+    membership?.role === 'admin' || membership?.role === 'selector' || user?.role === 'admin';
+
   const { data: allAvailabilities = [] } = useQuery({
     queryKey: ['allAvailabilities', clubId],
     queryFn: () => base44.entities.MemberAvailability.filter({ club_id: clubId }),
-    enabled: !!clubId,
+    enabled: !!clubId && canViewAllAvailabilities,
   });
 
   const { data: club } = useQuery({
@@ -365,10 +371,13 @@ export default function Selection() {
     return allAvailabilities.filter(a => a.selection_id === selectionId);
   };
 
-  const handleDeleteSelection = (selectionId) => {
-    if (confirm('Are you sure you want to delete this selection?')) {
-      deleteSelectionMutation.mutate(selectionId);
-    }
+  const handleDeleteSelection = async (selectionId) => {
+    const ok = await confirm({
+      title: 'Delete this selection?',
+      description: 'The team sheet is removed and any rink bookings for it are cancelled. This cannot be undone.',
+      confirmLabel: 'Delete',
+    });
+    if (ok) deleteSelectionMutation.mutate(selectionId);
   };
 
   const EmptyState = ({ title, description }) => (

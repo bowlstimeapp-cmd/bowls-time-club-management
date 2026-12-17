@@ -8,6 +8,7 @@ import { pagesConfig } from './pages.config'
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
+import { ConfirmProvider } from '@/lib/ConfirmContext';
 import { KioskProvider } from '@/lib/KioskContext';
 import { LayoutThemeProvider } from '@/lib/layoutTheme.jsx';
 import { AccessibilityProvider } from '@/lib/AccessibilityContext';
@@ -181,9 +182,11 @@ function App() {
         <LayoutThemeProvider>
           <QueryClientProvider client={queryClientInstance}>
             <Router>
-              <PullToRefresh />
-              <NavigationTracker />
-              <AuthenticatedApp />
+              <ConfirmProvider>
+                <PullToRefresh />
+                <NavigationTracker />
+                <AuthenticatedApp />
+              </ConfirmProvider>
             </Router>
 
             {/* ✅ YOUR CUSTOM CHAT BUTTON */}
