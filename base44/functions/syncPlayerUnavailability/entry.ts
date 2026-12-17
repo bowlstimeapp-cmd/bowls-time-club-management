@@ -7,10 +7,12 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 // marked unavailable.
 //
 // Payload:
-//   { user_email?, new_range?: { start_date, end_date }, notify?: boolean }
+//   { user_email?, new_range?: { start_date, end_date }, notify?: boolean, replace?: boolean }
 //   - new_range given  -> merge just that new range (profile add flow)
 //   - new_range absent -> populate from ALL stored profile unavailability
 //     (used when a player is added to a team, and for backfills)
+//   - replace true     -> set each team's dates to exactly the stored profile
+//     ranges, dropping dates that were removed (profile delete flow)
 // ---------------------------------------------------------------------------
 
 function expandRange(start, end) {
@@ -40,6 +42,7 @@ export default async function(req: Request): Promise<Response> {
     const targetEmail = body.user_email || user.email;
     const notify = body.notify !== false;
     const newRange = body.new_range || null;
+    const replace = body.replace === true;
 
     // Guard: when syncing someone other than the caller, require the caller to
     // be a platform admin or a club admin in one of the target's clubs.
@@ -64,7 +67,7 @@ export default async function(req: Request): Promise<Response> {
       }
     }
     newDates = [...new Set(newDates)].sort();
-    if (newDates.length === 0) {
+    if (newDates.length === 0 && !replace) {
       return Response.json({ success: true, updated_teams: 0, conflicts: [] });
     }
 
@@ -91,9 +94,16 @@ export default async function(req: Request): Promise<Response> {
     for (const team of myTeams) {
       const existing = team.player_unavailability || {};
       const existingDates = existing[targetEmail] || [];
-      const merged = [...new Set([...existingDates, ...newDates])].sort();
+      // Replace mode mirrors the stored profile ranges exactly, so a removed
+      // range disappears from My Teams instead of staying behind.
+      const merged = replace
+        ? newDates
+        : [...new Set([...existingDates, ...newDates])].sort();
+      const changed = replace
+        ? merged.length !== existingDates.length || merged.some((d, i) => d !== existingDates[i])
+        : merged.length !== existingDates.length;
 
-      if (merged.length !== existingDates.length) {
+      if (changed) {
         await base44.asServiceRole.entities.LeagueTeam.update(team.id, {
           player_unavailability: { ...existing, [targetEmail]: merged },
         });

@@ -17,6 +17,7 @@ import AccessibilitySettingsCard from '@/components/profile/AccessibilitySetting
 import SeniorModeToggleCard from '@/components/profile/SeniorModeToggleCard';
 import PageHelpSettingsCard from '@/components/profile/PageHelpSettingsCard';
 import PushNotificationsCard from '@/components/profile/PushNotificationsCard';
+import UnavailabilityCard from '@/components/profile/UnavailabilityCard';
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { format, parseISO } from 'date-fns';
@@ -44,8 +45,6 @@ export default function Profile() {
   const [emergencyContactName, setEmergencyContactName] = useState('');
   const [emergencyContactPhone, setEmergencyContactPhone] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
   const [emailNotifications, setEmailNotifications] = useState(true);
   const [smsNotifications, setSmsNotifications] = useState(false);
 
@@ -99,12 +98,6 @@ export default function Profile() {
     setOpenFeedbackId(next);
     if (next) markFeedbackRead(next);
   };
-
-  const { data: unavailabilities = [], isLoading: loadingUnavailabilities } = useQuery({
-    queryKey: ['myUnavailabilities', user?.email],
-    queryFn: () => base44.entities.UserUnavailability.filter({ user_email: user.email }, 'start_date'),
-    enabled: !!user?.email,
-  });
 
   const { data: club } = useQuery({
     queryKey: ['club', clubId],
@@ -191,29 +184,6 @@ export default function Profile() {
     }
   };
 
-  const addUnavailabilityMutation = useMutation({
-    mutationFn: (data) => base44.entities.UserUnavailability.create(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['myUnavailabilities'] });
-      toast.success('Unavailability added');
-      // Sync into My Teams unavailability and warn captains if selected to play
-      base44.functions.invoke('syncPlayerUnavailability', {
-        user_email: user.email,
-        new_range: { start_date: startDate, end_date: endDate },
-      }).catch(() => {});
-      setStartDate('');
-      setEndDate('');
-    },
-  });
-
-  const deleteUnavailabilityMutation = useMutation({
-    mutationFn: (id) => base44.entities.UserUnavailability.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['myUnavailabilities'] });
-      toast.success('Unavailability removed');
-    },
-  });
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!firstName.trim() || !surname.trim()) {
@@ -242,22 +212,6 @@ export default function Profile() {
     }
     toast.success('Profile updated successfully!');
     setIsLoading(false);
-  };
-
-  const handleAddUnavailability = () => {
-    if (!startDate || !endDate) {
-      toast.error('Please select both start and end dates');
-      return;
-    }
-    if (new Date(endDate) < new Date(startDate)) {
-      toast.error('End date must be after start date');
-      return;
-    }
-    addUnavailabilityMutation.mutate({
-      user_email: user.email,
-      start_date: startDate,
-      end_date: endDate
-    });
   };
 
   const handleDeleteAccount = async () => {
@@ -509,52 +463,8 @@ export default function Profile() {
             {/* Push Notifications — global, not club-specific */}
             <PushNotificationsCard />
 
-            {/* Unavailability */}
-            <Card className="shadow-lg">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Calendar className="w-5 h-5 text-emerald-600" />
-                  Unavailability
-                </CardTitle>
-                <CardDescription>Add dates when you're not available for selection (e.g., holidays)</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <div className="flex-1">
-                    <Label>Start Date</Label>
-                    <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-                  </div>
-                  <div className="flex-1">
-                    <Label>End Date</Label>
-                    <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
-                  </div>
-                  <div className="flex items-end">
-                    <Button onClick={handleAddUnavailability} disabled={addUnavailabilityMutation.isPending} className="bg-emerald-600 hover:bg-emerald-700">
-                      <Plus className="w-4 h-4 mr-1" />Add
-                    </Button>
-                  </div>
-                </div>
-                {loadingUnavailabilities ? (
-                  <div className="text-center py-4"><Loader2 className="w-6 h-6 animate-spin mx-auto text-gray-400" /></div>
-                ) : unavailabilities.length === 0 ? (
-                  <p className="text-sm text-gray-500 text-center py-4">No unavailability dates set</p>
-                ) : (
-                  <div className="space-y-2">
-                    {unavailabilities.map(item => (
-                      <div key={item.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                        <span className="text-sm">
-                          {format(parseISO(item.start_date), 'd MMM yyyy')}
-                          {item.start_date !== item.end_date && <> — {format(parseISO(item.end_date), 'd MMM yyyy')}</>}
-                        </span>
-                        <Button variant="ghost" size="sm" onClick={() => deleteUnavailabilityMutation.mutate(item.id)} className="text-red-600 hover:bg-red-50">
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            {/* Unavailability — shared with My Availability */}
+            <UnavailabilityCard userEmail={user.email} className="shadow-lg" />
 
             {/* Accolades */}
             {clubId && user?.email && (
