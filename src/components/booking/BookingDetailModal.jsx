@@ -5,7 +5,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import GreenBadge from '@/components/booking/GreenBadge';
 import { Button } from "@/components/ui/button";
-import { Calendar, Clock, User, Trophy, FileText, CheckCircle, XCircle, Loader2, Users, UserPlus, Trash2 } from 'lucide-react';
+import { Calendar, Clock, User, Trophy, FileText, CheckCircle, XCircle, Loader2, Users, UserPlus, Trash2, Pencil } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { isLeagueBooking, getLeagueBookingDisplay } from '@/lib/leagueBookingDisplay';
 
@@ -24,7 +24,7 @@ const statusColors = {
 };
 
 export default function BookingDetailModal({
-  booking, open, onClose, currentUserEmail, onJoinRollup, joinLoading, club, onDelete, deleteLoading, isPrivileged, cancelBtnRef,
+  booking, open, onClose, currentUserEmail, onJoinRollup, joinLoading, club, onDelete, deleteLoading, isPrivileged, cancelBtnRef, onEdit,
 }) {
   if (!booking) return null;
 
@@ -40,6 +40,7 @@ export default function BookingDetailModal({
   const canJoin = isRollup && club?.open_rollups && !isFull && !alreadyJoined && currentUserEmail;
   const isOwnBooking = booking.booker_email === currentUserEmail;
   const canDelete = (isOwnBooking || isPrivileged) && onDelete;
+  const canEdit = isOwnBooking && onEdit;
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -153,6 +154,17 @@ export default function BookingDetailModal({
               </p>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
+              {canEdit && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onEdit(booking)}
+                  className="border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                >
+                  <Pencil className="w-4 h-4 mr-1" />
+                  Edit Booking
+                </Button>
+              )}
               {canDelete && (
                 <Button
                   ref={cancelBtnRef}

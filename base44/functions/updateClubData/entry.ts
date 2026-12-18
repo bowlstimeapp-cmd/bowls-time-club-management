@@ -60,6 +60,25 @@ Deno.serve(async (req) => {
       return Response.json({ success: true });
     }
 
+    // ── BOOKING (member-level edit — own booking: competition type & notes) ──
+    if (entity === 'Booking' && action === 'update_own_details') {
+      if (!id || !data) return Response.json({ error: 'Missing id or data' }, { status: 400 });
+      const record = await verifyBelongsToClub(base44, 'Booking', id, clubId);
+      if (!record) return Response.json({ error: 'Booking not found or does not belong to this club' }, { status: 404 });
+      if (record.booker_email !== user.email) {
+        return Response.json({ error: 'Forbidden: can only edit your own bookings' }, { status: 403 });
+      }
+      const updates = {};
+      if (data.competition_type !== undefined) updates.competition_type = data.competition_type || null;
+      if (data.competition_other !== undefined) updates.competition_other = data.competition_other || '';
+      if (data.notes !== undefined) updates.notes = data.notes || '';
+      if (Object.keys(updates).length === 0) {
+        return Response.json({ error: 'Nothing to update' }, { status: 400 });
+      }
+      await base44.asServiceRole.entities.Booking.update(id, updates);
+      return Response.json({ success: true, booking: { ...record, ...updates } });
+    }
+
     // ── BOOKING (join/leave roll-up — any approved member of the club) ───
     if (entity === 'Booking' && (action === 'join_rollup' || action === 'leave_rollup')) {
       if (!id) return Response.json({ error: 'Missing id' }, { status: 400 });

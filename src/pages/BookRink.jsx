@@ -16,6 +16,7 @@ import GreenSelector from '@/components/booking/GreenSelector';
 import BookingModal from '@/components/booking/BookingModal';
 import BulkBookingModal from '@/components/booking/BulkBookingModal';
 import BookingDetailModal from '@/components/booking/BookingDetailModal';
+import EditBookingDetailsModal from '@/components/booking/EditBookingDetailsModal';
 import InfoTooltip from '@/components/InfoTooltip';
 import { CalendarRange, Copy, PlayCircle } from 'lucide-react';
 import DailyBookingsSummary from '@/components/booking/DailyBookingsSummary';
@@ -52,6 +53,8 @@ export default function BookRink() {
   const [user, setUser] = useState(null);
   const [joiningRollup, setJoiningRollup] = useState(false);
   const [deletingBooking, setDeletingBooking] = useState(false);
+  const [editBookingOpen, setEditBookingOpen] = useState(false);
+  const [savingBookingDetails, setSavingBookingDetails] = useState(false);
   const [bulkDeleteMode, setBulkDeleteMode] = useState(false);
   const [bulkDeleteSelected, setBulkDeleteSelected] = useState([]);
   const [bulkDeleting, setBulkDeleting] = useState(false);
@@ -438,6 +441,34 @@ useEffect(() => {
       toast.error(err?.response?.data?.error || err?.message || 'Failed to cancel booking');
     } finally {
       setDeletingBooking(false);
+    }
+  };
+
+  const handleUpdateBookingDetails = async (updates) => {
+    if (!selectedBooking) return;
+    // Tour bookings are in-memory only — just update them locally
+    if (selectedBooking.id?.startsWith('tour-')) {
+      setSelectedBooking(prev => ({ ...prev, ...updates }));
+      setEditBookingOpen(false);
+      return;
+    }
+    setSavingBookingDetails(true);
+    try {
+      await base44.functions.invoke('updateClubData', {
+        entity: 'Booking',
+        action: 'update_own_details',
+        clubId,
+        id: selectedBooking.id,
+        data: updates,
+      });
+      setSelectedBooking(prev => ({ ...prev, ...updates }));
+      await queryClient.refetchQueries({ queryKey: ['bookings'] });
+      toast.success('Booking updated');
+      setEditBookingOpen(false);
+    } catch (err) {
+      toast.error(err?.response?.data?.error || err?.message || 'Failed to update booking');
+    } finally {
+      setSavingBookingDetails(false);
     }
   };
 
@@ -1302,6 +1333,16 @@ useEffect(() => {
           deleteLoading={deletingBooking}
           isPrivileged={isPrivileged}
           cancelBtnRef={tourStep === 8 ? tourCancelBtnRef : undefined}
+          onEdit={() => setEditBookingOpen(true)}
+        />
+
+        <EditBookingDetailsModal
+          open={editBookingOpen}
+          onClose={() => setEditBookingOpen(false)}
+          booking={selectedBooking}
+          club={cfgClub}
+          onSave={handleUpdateBookingDetails}
+          isLoading={savingBookingDetails}
         />
 
         {/* Ask before emailing the member about a drag-and-drop move */}
