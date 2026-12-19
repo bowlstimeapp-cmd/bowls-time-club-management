@@ -25,6 +25,7 @@ import { useSearchParams, useLocation, Link, useNavigate } from 'react-router-do
 import { createPageUrl } from '@/utils';
 import FeedbackThread from '@/components/feedback/FeedbackThread';
 import { sortByActivity, lastActivityDate, formatMessageTime } from '@/components/feedback/feedbackActivity';
+import DateOfBirthSelect from '@/components/common/DateOfBirthSelect';
 
 export default function Profile() {
   const [searchParams] = useSearchParams();
@@ -362,7 +363,7 @@ export default function Profile() {
                     <>
                       <div>
                         <Label htmlFor="dob">Date of Birth</Label>
-                        <Input id="dob" type="date" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)} />
+                        <DateOfBirthSelect value={dateOfBirth} onChange={setDateOfBirth} />
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>

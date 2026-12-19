@@ -16,6 +16,7 @@ import { Loader2, User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { toast } from "sonner";
+import DateOfBirthSelect from '@/components/common/DateOfBirthSelect';
 
 export default function ProfileSetup() {
   const [title, setTitle] = useState('');
@@ -140,12 +141,7 @@ export default function ProfileSetup() {
               {/* Date of Birth */}
               <div>
                 <Label htmlFor="dob">Date of Birth</Label>
-                <Input
-                  id="dob"
-                  type="date"
-                  value={dateOfBirth}
-                  onChange={(e) => setDateOfBirth(e.target.value)}
-                />
+                <DateOfBirthSelect value={dateOfBirth} onChange={setDateOfBirth} />
               </div>
 
               {/* Gender */}

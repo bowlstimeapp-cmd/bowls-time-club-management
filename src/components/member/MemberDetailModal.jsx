@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/select";
 import { User, Mail, Phone, Shield, Loader2, Save, Pencil } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
+import DateOfBirthSelect from '@/components/common/DateOfBirthSelect';
 
 const roleColors = {
   admin: 'bg-indigo-100 text-indigo-800 border-indigo-200',
@@ -213,11 +214,7 @@ export default function MemberDetailModal({
 
               <div>
                 <Label>Date of Birth</Label>
-                <Input
-                  type="date"
-                  value={dateOfBirth}
-                  onChange={(e) => setDateOfBirth(e.target.value)}
-                />
+                <DateOfBirthSelect value={dateOfBirth} onChange={setDateOfBirth} />
               </div>
 
               <div className="grid grid-cols-2 gap-4">

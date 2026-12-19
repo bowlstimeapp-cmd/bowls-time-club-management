@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Loader2, UserPlus } from 'lucide-react';
+import DateOfBirthSelect from '@/components/common/DateOfBirthSelect';
 
 const DEFAULT_MEMBERSHIP_TYPES = [
   'Winter Indoor Member',
@@ -126,7 +127,7 @@ export default function AddMemberModal({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label>Date of Birth</Label>
-              <Input type="date" value={form.dateOfBirth} onChange={set('dateOfBirth')} />
+              <DateOfBirthSelect value={form.dateOfBirth} onChange={setVal('dateOfBirth')} />
             </div>
             <div>
               <Label>Gender</Label>
