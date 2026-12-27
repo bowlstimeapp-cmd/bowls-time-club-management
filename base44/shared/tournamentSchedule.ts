@@ -22,55 +22,6 @@ export function formatTime12h(time: string): string {
   return `${hour}:${String(mins).padStart(2, '0')}${suffix}`;
 }
 
-export function buildRoundsWithSessions(bracket: any, schedule: any) {
-  const rounds = bracket?.rounds || [];
-  const rinks = schedule?.rinks_available || 4;
-  const startTime = schedule?.start_time || '10:00';
-  const minutesPerRound = schedule?.minutes_per_round ?? 60;
-  const assignments = schedule?.rink_assignments || {};
-
-  let cursor = startTime;
-
-  return rounds.map((round: any[], roundIndex: number) => {
-    const byRink: Record<number, any[]> = {};
-    round.forEach((match: any, matchIndex: number) => {
-      const rink = Math.min(assignments[match.id] || (matchIndex % rinks) + 1, rinks);
-      if (!byRink[rink]) byRink[rink] = [];
-      byRink[rink].push({ match, matchIndex });
-    });
-
-    const rinkNumbers = Object.keys(byRink).map(Number).sort((a, b) => a - b);
-    const sessionCount = Math.max(1, ...rinkNumbers.map((rink) => byRink[rink].length));
-
-    const sessions = Array.from({ length: sessionCount }, (_, sessionIndex) => ({
-      index: sessionIndex,
-      time: addMinutesToTime(cursor, sessionIndex * minutesPerRound),
-      games: rinkNumbers
-        .filter((rink) => byRink[rink][sessionIndex])
-        .map((rink) => ({ rink, ...byRink[rink][sessionIndex] })),
-    })).filter((session) => session.games.length > 0);
-
-    const roundStartTime = cursor;
-    cursor = addMinutesToTime(cursor, sessionCount * minutesPerRound);
-
-    return {
-      roundIndex,
-      name: roundName(rounds.length, roundIndex),
-      startTime: roundStartTime,
-      sessions,
-    };
-  });
-}
-
-export function scheduleEndTime(bracket: any, schedule: any): string | null {
-  const rounds = buildRoundsWithSessions(bracket, schedule);
-  if (rounds.length === 0) return null;
-  const lastRound = rounds[rounds.length - 1];
-  const lastSession = lastRound.sessions[lastRound.sessions.length - 1];
-  if (!lastSession) return null;
-  return addMinutesToTime(lastSession.time, schedule?.minutes_per_round ?? 60);
-}
-
 export function matchVersusLabel(
   match: any,
   roundIndex: number,
@@ -84,4 +35,63 @@ export function matchVersusLabel(
   const firstGame = matchIndex * 2 + 1;
   const secondGame = matchIndex * 2 + 2;
   return `${name(match.player1) || `Winner of game ${firstGame}`} vs ${name(match.player2) || `Winner of game ${secondGame}`}`;
+}
+
+/**
+ * Lays every game out on the day's session slots, honouring the manual
+ * `schedule.session_assignments` ({ matchId: slotIndex }) when present.
+ */
+export function buildDaySessions(bracket: any, schedule: any) {
+  const rounds = bracket?.rounds || [];
+  const rinkCount = schedule?.rinks_available || 4;
+  const startTime = schedule?.start_time || '10:00';
+  const minutesPerSlot = schedule?.minutes_per_round ?? 60;
+  const rinkAssignments = schedule?.rink_assignments || {};
+  const sessionAssignments = schedule?.session_assignments || {};
+
+  const games: any[] = [];
+  let offset = 0;
+
+  rounds.forEach((round: any[], roundIndex: number) => {
+    const byRink: Record<number, any[]> = {};
+    round.forEach((match: any, matchIndex: number) => {
+      const rink = Math.min(rinkAssignments[match.id] || (matchIndex % rinkCount) + 1, rinkCount);
+      if (!byRink[rink]) byRink[rink] = [];
+      byRink[rink].push({ match, matchIndex, rink });
+    });
+
+    const rinkNumbers = Object.keys(byRink).map(Number).sort((a, b) => a - b);
+    const roundSessionCount = Math.max(1, ...rinkNumbers.map((rink) => byRink[rink].length));
+
+    rinkNumbers.forEach((rink) => {
+      byRink[rink].forEach((game, positionInRink) => {
+        const assigned = sessionAssignments[game.match.id];
+        games.push({
+          ...game,
+          roundIndex,
+          roundName: roundName(rounds.length, roundIndex),
+          slot: Number.isInteger(assigned) ? assigned : offset + positionInRink,
+        });
+      });
+    });
+
+    offset += roundSessionCount;
+  });
+
+  const highestSlot = games.reduce((max, game) => Math.max(max, game.slot), -1);
+  const slotCount = Math.max(offset, highestSlot + 1, 0);
+
+  const sessions = Array.from({ length: slotCount }, (_, index) => ({
+    index,
+    time: addMinutesToTime(startTime, index * minutesPerSlot),
+    games: games.filter((game) => game.slot === index).sort((a, b) => a.rink - b.rink),
+  }));
+
+  return { sessions };
+}
+
+export function scheduleEndTime(bracket: any, schedule: any): string | null {
+  const { sessions } = buildDaySessions(bracket, schedule);
+  if (sessions.length === 0) return null;
+  return addMinutesToTime(sessions[sessions.length - 1].time, schedule?.minutes_per_round ?? 60);
 }

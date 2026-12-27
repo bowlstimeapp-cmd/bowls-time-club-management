@@ -2,7 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { verifyClubAdmin } from '../../shared/fixtureHelpers.ts';
 import { resolveGreen, greenConfig, greensClash } from '../../shared/rinkConfig.ts';
 import {
-  buildRoundsWithSessions,
+  buildDaySessions,
   formatTime12h,
   matchVersusLabel,
   scheduleEndTime,
@@ -49,8 +49,8 @@ export default async function (req) {
     const green = resolveGreen(club, tournament.season);
     const config = greenConfig(club, green);
 
-    const rounds = buildRoundsWithSessions(tournament.bracket, schedule);
-    const rinks = [...new Set(rounds.flatMap((round) => round.sessions.flatMap((session) => session.games.map((game) => game.rink))))]
+    const { sessions } = buildDaySessions(tournament.bracket, schedule);
+    const rinks = [...new Set(sessions.flatMap((session) => session.games.map((game) => game.rink)))]
       .filter((rink) => rink >= 1 && rink <= config.rink_count)
       .sort((a, b) => a - b);
     if (rinks.length === 0) {
@@ -120,15 +120,10 @@ export default async function (req) {
 
     const noteFor = (rink) => {
       const parts = [`${tournament.name} (one day competition)`];
-      rounds.forEach((round) => {
-        round.sessions.forEach((session) => {
-          session.games.filter((game) => game.rink === rink).forEach(({ match, matchIndex }) => {
-            const label = matchVersusLabel(match, round.roundIndex, matchIndex, getName);
-            const when = round.sessions.length > 1
-              ? `${round.name} session ${session.index + 1} (${formatTime12h(session.time)})`
-              : `${round.name} (${formatTime12h(session.time)})`;
-            parts.push(`${when}: ${label}`);
-          });
+      sessions.forEach((session) => {
+        session.games.filter((game) => game.rink === rink).forEach((game) => {
+          const label = matchVersusLabel(game.match, game.roundIndex, game.matchIndex, getName);
+          parts.push(`Session ${session.index + 1} (${formatTime12h(session.time)}): ${game.roundName} - ${label}`);
         });
       });
       return parts.join(' · ');

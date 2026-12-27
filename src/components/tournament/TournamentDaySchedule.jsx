@@ -3,16 +3,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { CalendarClock, CalendarDays, Loader2, Wand2 } from 'lucide-react';
-import { buildRoundsWithSessions, formatTime12h, matchVersusLabel } from '@/lib/tournamentSchedule';
+import { CalendarClock, CalendarDays, Loader2, RotateCcw, Wand2 } from 'lucide-react';
+import { buildDaySessions } from '@/lib/tournamentSchedule';
+import TournamentSessionBoard from '@/components/tournament/TournamentSessionBoard';
 
 export default function TournamentDaySchedule({
   bracket,
@@ -27,7 +20,8 @@ export default function TournamentDaySchedule({
   const startTime = schedule?.start_time || '10:00';
   const minutesPerRound = schedule?.minutes_per_round ?? 60;
   const date = schedule?.date || '';
-  const rounds = buildRoundsWithSessions(bracket, schedule);
+  const { sessions } = buildDaySessions(bracket, schedule);
+  const hasManualSessions = Object.keys(schedule?.session_assignments || {}).length > 0;
 
   const update = (changes) => onChange({ ...schedule, ...changes });
 
@@ -38,14 +32,16 @@ export default function TournamentDaySchedule({
         next[match.id] = (matchIndex % rinkCount) + 1;
       });
     });
-    update({ rinks_available: rinkCount, rink_assignments: next });
+    update({ rinks_available: rinkCount, rink_assignments: next, session_assignments: {} });
   };
 
-  const setRink = (matchId, rink) => {
+  const moveGame = (matchId, sessionIndex) => {
+    update({ session_assignments: { ...(schedule?.session_assignments || {}), [matchId]: sessionIndex } });
+  };
+
+  const changeRink = (matchId, rink) => {
     update({ rink_assignments: { ...(schedule?.rink_assignments || {}), [matchId]: rink } });
   };
-
-  const rinkNumbers = Array.from({ length: rinks }, (_, i) => i + 1);
 
   return (
     <Card>
@@ -55,7 +51,7 @@ export default function TournamentDaySchedule({
           Match day schedule
         </CardTitle>
         <CardDescription>
-          Every round is played in one session on these rinks. Change a rink to move a game.
+          Drag a game into another session to play it at the same time as the games there.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -93,7 +89,7 @@ export default function TournamentDaySchedule({
             />
           </div>
           <div>
-            <Label className="text-xs">Mins / round</Label>
+            <Label className="text-xs">Mins / session</Label>
             <Input
               type="number"
               min={0}
@@ -105,52 +101,26 @@ export default function TournamentDaySchedule({
           </div>
         </div>
 
-        <div className="space-y-4">
-          {rounds.map((round) => (
-            <div key={round.roundIndex}>
-              <div className="flex items-center justify-between mb-2">
-                <h4 className="font-semibold text-sm text-gray-900">{round.name}</h4>
-                <Badge variant="outline" className="text-xs">{formatTime12h(round.startTime)}</Badge>
-              </div>
-              <div className="space-y-3">
-                {round.sessions.map((session) => (
-                  <div key={session.index}>
-                    {round.sessions.length > 1 && (
-                      <div className="text-xs font-semibold text-emerald-700 mb-1">
-                        Session {session.index + 1} · {formatTime12h(session.time)}
-                      </div>
-                    )}
-                    <div className="space-y-2">
-                      {session.games.map(({ rink, match, matchIndex }) => (
-                        <div key={match.id} className="flex items-center gap-2 border rounded-lg p-2">
-                          <Select
-                            value={String(rink)}
-                            onValueChange={(value) => setRink(match.id, Number(value))}
-                          >
-                            <SelectTrigger className="w-[88px] h-8 text-xs">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {rinkNumbers.map((n) => <SelectItem key={n} value={String(n)}>Rink {n}</SelectItem>)}
-                            </SelectContent>
-                          </Select>
-                          <span className="text-sm flex-1 min-w-0">
-                            {matchVersusLabel(match, round.roundIndex, matchIndex, getMemberName)}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
+        <TournamentSessionBoard
+          sessions={sessions}
+          rinkCount={rinks}
+          getMemberName={getMemberName}
+          onMoveGame={moveGame}
+          onChangeRink={changeRink}
+        />
 
-        <Button variant="outline" size="sm" onClick={() => autoAssign()} className="w-full">
-          <Wand2 className="w-4 h-4 mr-2" />
-          Spread games across rinks
-        </Button>
+        <div className="grid grid-cols-1 gap-2">
+          <Button variant="outline" size="sm" onClick={() => autoAssign()}>
+            <Wand2 className="w-4 h-4 mr-2" />
+            Spread games across rinks
+          </Button>
+          {hasManualSessions && (
+            <Button variant="ghost" size="sm" onClick={() => update({ session_assignments: {} })}>
+              <RotateCcw className="w-4 h-4 mr-2" />
+              Reset sessions to the default order
+            </Button>
+          )}
+        </div>
 
         <div className="border-t pt-3 space-y-2">
           <Button
@@ -166,7 +136,7 @@ export default function TournamentDaySchedule({
               ? 'Save the tournament first, then book the rinks.'
               : !date
                 ? 'Choose the competition day to book the rinks.'
-                : 'Books every rink used, from the first game to the last.'}
+                : 'Books every rink used, from the first session to the last.'}
           </p>
         </div>
       </CardContent>
