@@ -7,6 +7,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Check, MousePointerClick, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatTime12h, matchVersusLabel } from '@/lib/tournamentSchedule';
@@ -17,6 +18,7 @@ export default function TournamentSessionBoard({
   getMemberName,
   onMoveGame,
   onChangeRink,
+  onChangeSessionTime,
 }) {
   const [selectedGame, setSelectedGame] = useState(null);
   const rinkNumbers = Array.from({ length: rinkCount }, (_, i) => i + 1);
@@ -66,9 +68,17 @@ export default function TournamentSessionBoard({
                 : 'border-gray-200 bg-gray-50',
             )}
           >
-            <div className="flex items-center justify-between px-1 pb-2">
+            <div className="flex items-center justify-between gap-2 px-1 pb-2">
               <span className="text-xs font-semibold text-emerald-700">Session {session.index + 1}</span>
-              <span className="text-xs text-gray-500">{formatTime12h(session.time)}</span>
+              <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                <Input
+                  type="time"
+                  value={session.time}
+                  onChange={(e) => onChangeSessionTime(session.index, e.target.value)}
+                  className="h-7 w-[96px] px-1.5 text-xs"
+                />
+                <span className="text-[10px] text-gray-400">{formatTime12h(session.time)}</span>
+              </div>
             </div>
             <div className="space-y-2">
               {session.games.map((game) => {

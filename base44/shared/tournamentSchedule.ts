@@ -56,6 +56,8 @@ export function buildDaySessions(bracket: any, schedule: any, openDraw = false) 
   const minutesPerSlot = schedule?.minutes_per_round ?? 60;
   const rinkAssignments = schedule?.rink_assignments || {};
   const sessionAssignments = schedule?.session_assignments || {};
+  // Per-session start time overrides ({ sessionIndex: 'HH:MM' })
+  const sessionTimes = schedule?.session_times || {};
 
   const games: any[] = [];
   let offset = 0;
@@ -94,7 +96,7 @@ export function buildDaySessions(bracket: any, schedule: any, openDraw = false) 
 
   const sessions = Array.from({ length: slotCount }, (_, index) => ({
     index,
-    time: addMinutesToTime(startTime, index * minutesPerSlot),
+    time: sessionTimes[index] || addMinutesToTime(startTime, index * minutesPerSlot),
     games: games.filter((game) => game.slot === index).sort((a, b) => a.rink - b.rink),
   }));
 
@@ -104,5 +106,6 @@ export function buildDaySessions(bracket: any, schedule: any, openDraw = false) 
 export function scheduleEndTime(bracket: any, schedule: any): string | null {
   const { sessions } = buildDaySessions(bracket, schedule);
   if (sessions.length === 0) return null;
-  return addMinutesToTime(sessions[sessions.length - 1].time, schedule?.minutes_per_round ?? 60);
+  const lastTime = sessions.map((session) => session.time).sort().pop() as string;
+  return addMinutesToTime(lastTime, schedule?.minutes_per_round ?? 60);
 }

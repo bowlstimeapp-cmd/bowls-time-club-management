@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { CalendarClock, CalendarDays, Loader2, RotateCcw, Wand2 } from 'lucide-react';
 import { buildDaySessions } from '@/lib/tournamentSchedule';
 import TournamentSessionBoard from '@/components/tournament/TournamentSessionBoard';
+import TournamentScheduleGrid from '@/components/tournament/TournamentScheduleGrid';
 
 export default function TournamentDaySchedule({
   bracket,
@@ -23,6 +24,10 @@ export default function TournamentDaySchedule({
   const date = schedule?.date || '';
   const { sessions } = buildDaySessions(bracket, schedule, openDraw);
   const hasManualSessions = Object.keys(schedule?.session_assignments || {}).length > 0;
+  const hasCustomTimes = Object.keys(schedule?.session_times || {}).length > 0;
+  const dateLabel = date
+    ? new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    : null;
 
   const update = (changes) => onChange({ ...schedule, ...changes });
 
@@ -44,6 +49,13 @@ export default function TournamentDaySchedule({
     update({ rink_assignments: { ...(schedule?.rink_assignments || {}), [matchId]: rink } });
   };
 
+  const changeSessionTime = (index, time) => {
+    const next = { ...(schedule?.session_times || {}) };
+    if (time) next[index] = time;
+    else delete next[index];
+    update({ session_times: next });
+  };
+
   return (
     <Card>
       <CardHeader>
@@ -52,7 +64,7 @@ export default function TournamentDaySchedule({
           Match day schedule
         </CardTitle>
         <CardDescription>
-          Tap a game to select it, then tap the session you want it played in. Games in the same session are played at the same time.
+          Tap a game to select it, then tap the session you want it played in. Games in the same session are played at the same time. Change any session's time to override when it starts.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -108,6 +120,15 @@ export default function TournamentDaySchedule({
           getMemberName={getMemberName}
           onMoveGame={moveGame}
           onChangeRink={changeRink}
+          onChangeSessionTime={changeSessionTime}
+        />
+
+        <TournamentScheduleGrid
+          sessions={sessions}
+          rinkCount={rinks}
+          getMemberName={getMemberName}
+          title="Match day schedule"
+          dateLabel={dateLabel}
         />
 
         <div className="grid grid-cols-1 gap-2">
@@ -119,6 +140,12 @@ export default function TournamentDaySchedule({
             <Button variant="ghost" size="sm" onClick={() => update({ session_assignments: {} })}>
               <RotateCcw className="w-4 h-4 mr-2" />
               Reset sessions to the default order
+            </Button>
+          )}
+          {hasCustomTimes && (
+            <Button variant="ghost" size="sm" onClick={() => update({ session_times: {} })}>
+              <RotateCcw className="w-4 h-4 mr-2" />
+              Reset session times
             </Button>
           )}
         </div>

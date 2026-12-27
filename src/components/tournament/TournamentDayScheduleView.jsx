@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { CalendarClock } from 'lucide-react';
 import { buildDaySessions, formatTime12h, matchVersusLabel } from '@/lib/tournamentSchedule';
+import TournamentScheduleGrid from '@/components/tournament/TournamentScheduleGrid';
 
 const formatDate = (value) => {
   if (!value) return null;
@@ -28,6 +29,13 @@ export default function TournamentDayScheduleView({ bracket, schedule, getMember
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
+        <TournamentScheduleGrid
+          sessions={sessions}
+          rinkCount={schedule?.rinks_available || 4}
+          getMemberName={getMemberName}
+          title="Match day schedule"
+          dateLabel={dateLabel}
+        />
         {played.map((session) => (
           <div key={session.index} className="rounded-lg border overflow-hidden">
             <div className="flex items-center justify-between bg-gray-50 px-3 py-2">

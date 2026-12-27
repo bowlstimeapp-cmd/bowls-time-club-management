@@ -36,7 +36,11 @@ export default async function (req) {
     const date = schedule.date;
     if (!date) return Response.json({ error: 'Choose the day of the competition first' }, { status: 400 });
 
-    const startTime = schedule.start_time || '10:00';
+    // Read the schedule exactly as the admin set it up: sessions, their times, rinks and games
+    const { sessions } = buildDaySessions(tournament.bracket, schedule, !!tournament.open_draw_quarter_semi);
+    const startTime = sessions.length
+      ? [...sessions].map((session) => session.time).sort()[0]
+      : (schedule.start_time || '10:00');
     const endTime = scheduleEndTime(tournament.bracket, schedule);
     if (!endTime || endTime <= startTime) {
       return Response.json({ error: 'The match day schedule has no games to book' }, { status: 400 });
@@ -49,7 +53,6 @@ export default async function (req) {
     const green = resolveGreen(club, tournament.season);
     const config = greenConfig(club, green);
 
-    const { sessions } = buildDaySessions(tournament.bracket, schedule, !!tournament.open_draw_quarter_semi);
     const rinks = [...new Set(sessions.flatMap((session) => session.games.map((game) => game.rink)))]
       .filter((rink) => rink >= 1 && rink <= config.rink_count)
       .sort((a, b) => a - b);
