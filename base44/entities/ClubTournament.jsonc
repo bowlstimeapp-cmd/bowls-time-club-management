@@ -57,6 +57,11 @@
       "type": "object",
       "description": "Tournament bracket structure (for knockout tournaments)"
     },
+    "schedule": {
+      "type": "object",
+      "description": "Single-day match schedule for a knockout tournament: { rinks_available, start_time, minutes_per_round, rink_assignments: { match_id: rink } }",
+      "default": {}
+    },
     "teams": {
       "type": "array",
       "description": "Array of team objects with captain names",

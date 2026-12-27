@@ -25,6 +25,7 @@ import { createPageUrl } from '@/utils';
 import TournamentBracket from '@/components/tournament/TournamentBracket';
 import PlayerTeamBuilder from '@/components/tournament/PlayerTeamBuilder';
 import ManualDrawBuilder from '@/components/tournament/ManualDrawBuilder';
+import TournamentDaySchedule from '@/components/tournament/TournamentDaySchedule';
 import { generateKnockoutBracket, buildBracketFromOrder } from '@/lib/bracketGenerator';
 import { isAno, createAnoInstance } from '@/lib/tournamentAno';
 import { isDualGreens } from '@/lib/rinkConfig';
@@ -48,6 +49,7 @@ export default function TournamentEditor() {
   const [playerTeams, setPlayerTeams] = useState([]);
   const [bracket, setBracket] = useState(null);
   const [drawMode, setDrawMode] = useState('random');
+  const [schedule, setSchedule] = useState(null);
   
   // Round robin states
   const [teamCount, setTeamCount] = useState(8);
@@ -104,6 +106,7 @@ export default function TournamentEditor() {
       setSelectedPlayers(existingTournament.players || []);
       setPlayerTeams(existingTournament.player_teams || []);
       setBracket(existingTournament.bracket || null);
+      setSchedule(existingTournament.schedule || null);
       setTeams(existingTournament.teams || []);
       setRinksAvailable(existingTournament.rinks_available || 4);
       setNumGroups(existingTournament.num_groups || 2);
@@ -210,6 +213,25 @@ export default function TournamentEditor() {
     return playerTeams.filter(t => t.length === teamSize).map(t => t.join('|'));
   };
 
+  const buildDaySchedule = (bracketData, rinks, startTime, minutesPerRound) => {
+    const rink_assignments = {};
+    bracketData.rounds.forEach((round) => {
+      round.forEach((match, matchIndex) => {
+        rink_assignments[match.id] = (matchIndex % rinks) + 1;
+      });
+    });
+    return { rinks_available: rinks, start_time: startTime, minutes_per_round: minutesPerRound, rink_assignments };
+  };
+
+  const defaultRinks = schedule?.rinks_available || club?.rink_count || 4;
+  const defaultStartTime = schedule?.start_time || '10:00';
+  const defaultMinutesPerRound = schedule?.minutes_per_round ?? 60;
+
+  const applyBracket = (newBracket) => {
+    setBracket(newBracket);
+    setSchedule(buildDaySchedule(newBracket, defaultRinks, defaultStartTime, defaultMinutesPerRound));
+  };
+
   const generateBracket = () => {
     const entries = getDrawEntries();
     const teamSize = FORMAT_SIZES[compFormat];
@@ -219,12 +241,12 @@ export default function TournamentEditor() {
       return;
     }
 
-    setBracket(generateKnockoutBracket(entries));
+    applyBracket(generateKnockoutBracket(entries));
     toast.success('Bracket generated!');
   };
 
   const buildManualDraw = (orderedSlots) => {
-    setBracket(buildBracketFromOrder(orderedSlots));
+    applyBracket(buildBracketFromOrder(orderedSlots));
     toast.success('Draw built!');
   };
 
@@ -333,7 +355,8 @@ export default function TournamentEditor() {
         comp_format: compFormat,
         players: selectedPlayers,
         player_teams: playerTeams,
-        bracket
+        bracket,
+        schedule: bracket ? (schedule || buildDaySchedule(bracket, defaultRinks, defaultStartTime, defaultMinutesPerRound)) : null
       } : {
         teams, rinks_available: rinksAvailable, num_groups: numGroups,
         teams_per_group: teamsPerGroup, qualifiers_per_group: qualifiersPerGroup,
@@ -573,29 +596,40 @@ export default function TournamentEditor() {
 
           <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }} className="lg:col-span-2">
             {tournamentType === 'knockout' ? (
-              drawMode === 'manual' ? (
-                <ManualDrawBuilder
-                  entries={getDrawEntries()}
-                  getEntryName={getMemberName}
-                  onBuild={buildManualDraw}
-                />
-              ) : bracket ? (
-                <TournamentBracket
-                  bracket={bracket}
-                  getMemberName={getMemberName}
-                  onUpdateBracket={setBracket}
-                  editable={true}
-                  isAdmin={true}
-                  members={members}
-                />
-              ) : (
-                <Card>
-                  <CardContent className="py-12 text-center text-gray-500">
-                    <Trophy className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-                    <p>Select players and generate the draw to see the bracket</p>
-                  </CardContent>
-                </Card>
-              )
+              <div className="space-y-6">
+                {drawMode === 'manual' && (
+                  <ManualDrawBuilder
+                    entries={getDrawEntries()}
+                    getEntryName={getMemberName}
+                    onBuild={buildManualDraw}
+                  />
+                )}
+                {bracket ? (
+                  <>
+                    <TournamentBracket
+                      bracket={bracket}
+                      getMemberName={getMemberName}
+                      onUpdateBracket={setBracket}
+                      editable={true}
+                      isAdmin={true}
+                      members={members}
+                    />
+                    <TournamentDaySchedule
+                      bracket={bracket}
+                      schedule={schedule || buildDaySchedule(bracket, defaultRinks, defaultStartTime, defaultMinutesPerRound)}
+                      onChange={setSchedule}
+                      getMemberName={getMemberName}
+                    />
+                  </>
+                ) : drawMode === 'random' ? (
+                  <Card>
+                    <CardContent className="py-12 text-center text-gray-500">
+                      <Trophy className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+                      <p>Select players and generate the draw to see the bracket</p>
+                    </CardContent>
+                  </Card>
+                ) : null}
+              </div>
             ) : (
               <div className="space-y-6">
                 {groups && (
