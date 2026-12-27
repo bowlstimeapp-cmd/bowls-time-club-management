@@ -1,12 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { CalendarClock, Maximize2, X } from 'lucide-react';
+import { CalendarClock, Clock, Maximize2, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatTime12h, matchVersusLabel } from '@/lib/tournamentSchedule';
 
+const useIsMobile = () => {
+  const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' && window.innerWidth < 640);
+  useEffect(() => {
+    const handler = () => setIsMobile(window.innerWidth < 640);
+    window.addEventListener('resize', handler);
+    return () => window.removeEventListener('resize', handler);
+  }, []);
+  return isMobile;
+};
+
 /**
- * The match day schedule laid out like the rink booking grid: times down the
- * side, one column per rink. Tap it to open the same grid full screen.
+ * The match day schedule laid out exactly like the rink booking grid: times down
+ * the side, one column per rink. Tap it to open the same grid full screen.
  */
 export default function TournamentScheduleGrid({
   sessions = [],
@@ -16,6 +26,7 @@ export default function TournamentScheduleGrid({
   dateLabel,
 }) {
   const [full, setFull] = useState(false);
+  const isMobile = useIsMobile();
   const played = sessions.filter((session) => session.games.length > 0);
   const highestRink = played.reduce(
     (max, session) => session.games.reduce((m, game) => Math.max(m, game.rink), max),
@@ -37,61 +48,87 @@ export default function TournamentScheduleGrid({
 
   if (played.length === 0) return null;
 
-  const grid = (big) => (
-    <div className="overflow-x-auto">
-      <div style={{ minWidth: big ? '720px' : '520px' }}>
-        <div
-          className="grid gap-1"
-          style={{ gridTemplateColumns: `62px repeat(${rinkNumbers.length}, minmax(88px, 1fr))` }}
-        >
-          <div className="px-1 pb-1 text-[10px] font-semibold uppercase tracking-wide text-gray-400">Time</div>
-          {rinkNumbers.map((rink) => (
-            <div
-              key={`head-${rink}`}
-              className={cn('pb-1 text-center font-semibold text-gray-600', big ? 'text-sm' : 'text-[11px]')}
-            >
-              Rink {rink}
+  const grid = (big) => {
+    const timeColWidth = big || !isMobile ? 120 : 72;
+    const gridGap = big || !isMobile ? 8 : 4;
+    const cellHeight = big ? 'min-h-[84px]' : 'min-h-[64px] lg:min-h-[80px]';
+    const columns = `${timeColWidth}px repeat(${rinkNumbers.length}, minmax(70px, 1fr))`;
+
+    return (
+      <div className="overflow-x-auto">
+        <div style={{ minWidth: `${timeColWidth + rinkNumbers.length * 80}px` }}>
+          {/* Header */}
+          <div className="grid mb-3" style={{ gridTemplateColumns: columns, gap: `${gridGap}px` }}>
+            <div className={cn(
+              'font-medium text-gray-500 flex items-center gap-1',
+              big || !isMobile ? 'p-3 text-sm' : 'p-1 text-xs',
+            )}>
+              <Clock className={big || !isMobile ? 'w-4 h-4 shrink-0' : 'w-3 h-3 shrink-0'} />
+              <span>Time</span>
             </div>
-          ))}
-          {played.map((session) => (
-            <React.Fragment key={session.index}>
-              <div className={cn('flex items-center px-1 font-medium text-gray-600', big ? 'text-sm' : 'text-[11px]')}>
-                {formatTime12h(session.time)}
+            {rinkNumbers.map((rink) => (
+              <div key={`head-${rink}`} className="p-3 text-center">
+                <span className="text-sm font-semibold text-gray-700">Rink {rink}</span>
               </div>
-              {rinkNumbers.map((rink) => {
-                const game = session.games.find((g) => g.rink === rink);
-                return (
-                  <div
-                    key={`${session.index}-${rink}`}
-                    className={cn(
-                      'rounded-md border p-1.5',
-                      big ? 'min-h-[68px]' : 'min-h-[52px]',
-                      game
-                        ? 'border-emerald-300 bg-emerald-50'
-                        : 'border-dashed border-gray-200 bg-gray-50/60',
-                    )}
-                  >
-                    {game ? (
-                      <>
-                        <div className={cn('font-semibold leading-tight text-emerald-800', big ? 'text-xs' : 'text-[10px]')}>
-                          {game.roundName}
-                        </div>
-                        <div className={cn('leading-tight text-gray-800', big ? 'text-sm' : 'text-[11px]')}>
-                          {matchVersusLabel(game.match, game.roundIndex, game.matchIndex, getMemberName, game.openDraw)}
-                        </div>
-                      </>
-                    ) : (
-                      <span className="text-[10px] text-gray-300">—</span>
-                    )}
-                  </div>
-                );
-              })}
-            </React.Fragment>
-          ))}
+            ))}
+          </div>
+
+          {/* Sessions */}
+          <div className="space-y-2">
+            {played.map((session) => (
+              <div
+                key={session.index}
+                className="grid"
+                style={{ gridTemplateColumns: columns, gap: `${gridGap}px` }}
+              >
+                <div className={cn(
+                  'text-gray-600 font-medium flex items-center leading-tight',
+                  big || !isMobile ? 'p-3 text-sm' : 'p-1 text-[10px]',
+                )}>
+                  {formatTime12h(session.time)}
+                </div>
+                {rinkNumbers.map((rink) => {
+                  const game = session.games.find((g) => g.rink === rink);
+                  if (!game) {
+                    return (
+                      <div
+                        key={`${session.index}-${rink}`}
+                        className={cn('rounded-xl border-2 border-emerald-200 bg-white w-full', cellHeight)}
+                      />
+                    );
+                  }
+                  const versus = matchVersusLabel(
+                    game.match,
+                    game.roundIndex,
+                    game.matchIndex,
+                    getMemberName,
+                    game.openDraw,
+                  );
+                  return (
+                    <div
+                      key={`${session.index}-${rink}`}
+                      title={`${game.roundName}: ${versus}`}
+                      className={cn(
+                        'p-2 rounded-xl border-2 border-emerald-600 bg-emerald-500 text-white relative w-full text-left',
+                        cellHeight,
+                      )}
+                    >
+                      <span className={cn('block font-semibold truncate leading-tight', big ? 'text-sm' : 'text-xs')}>
+                        {game.roundName}
+                      </span>
+                      <span className={cn('block opacity-90 truncate leading-tight', big ? 'text-xs' : 'text-[10px] lg:text-xs')}>
+                        {versus}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <>
