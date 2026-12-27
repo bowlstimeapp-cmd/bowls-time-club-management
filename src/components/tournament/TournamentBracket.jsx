@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from '@/lib/utils';
 import { isAno } from '@/lib/tournamentAno';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { CheckCircle, Clock, Edit2, Calendar, Upload, Eye, Loader2, UserPlus } from 'lucide-react';
+import { CheckCircle, Clock, Edit2, Calendar, Upload, Eye, Loader2, UserPlus, X } from 'lucide-react';
 import ScorecardImageModal from './ScorecardImageModal';
 
 const getRoundName = (roundIndex, totalRounds) => {
@@ -145,6 +145,53 @@ export default function TournamentBracket({
       }
     }
     onUpdateBracket({ ...bracket, rounds: newRounds });
+  };
+
+  // ── Reset a game's winner so the game can be replayed ──
+  const resetWinner = (roundIndex, matchIndex) => {
+    const newRounds = bracket.rounds.map(r => r.map(m => ({ ...m })));
+    const match = newRounds[roundIndex][matchIndex];
+    const clearedEntry = match.winner;
+    newRounds[roundIndex][matchIndex] = {
+      ...match,
+      winner: null,
+      player1_score: null,
+      player2_score: null,
+      score_status: null,
+      score_submitted_by: null,
+      is_walkover: false,
+    };
+
+    // Take the winner back out of every round it advanced into
+    if (clearedEntry) {
+      let r = roundIndex;
+      let m = matchIndex;
+      while (r < newRounds.length - 1) {
+        const nextIndex = Math.floor(m / 2);
+        const side = m % 2 === 0 ? 'player1' : 'player2';
+        const nextMatch = { ...newRounds[r + 1][nextIndex] };
+        if (nextMatch[side] !== clearedEntry) break;
+        nextMatch[side] = null;
+        if (nextMatch.winner === clearedEntry) {
+          nextMatch.winner = null;
+          nextMatch.player1_score = null;
+          nextMatch.player2_score = null;
+          nextMatch.score_status = null;
+          nextMatch.score_submitted_by = null;
+          nextMatch.is_walkover = false;
+          newRounds[r + 1][nextIndex] = nextMatch;
+          r += 1;
+          m = nextIndex;
+          continue;
+        }
+        newRounds[r + 1][nextIndex] = nextMatch;
+        break;
+      }
+    }
+
+    onUpdateBracket({ ...bracket, rounds: newRounds });
+    if (isEditing(roundIndex, matchIndex)) cancelEditing();
+    toast.success('Winner reset');
   };
 
   // ── Score entry helpers ──
@@ -379,6 +426,17 @@ export default function TournamentBracket({
 
                           <div className="relative flex items-center text-xs text-gray-400 my-1">
                             <span className="flex-1 text-center">vs</span>
+                            {(editable || isAdmin) && match.winner && (
+                              <button
+                                type="button"
+                                title="Reset winner"
+                                aria-label="Reset winner"
+                                onClick={(e) => { e.stopPropagation(); resetWinner(roundIndex, matchIndex); }}
+                                className="absolute left-0 flex h-5 w-5 items-center justify-center rounded text-red-600 hover:bg-red-50"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            )}
                             {match.is_walkover && (
                               <span className="absolute right-0 text-blue-600 font-bold bg-blue-100 border border-blue-300 px-1 rounded text-[10px]">WO</span>
                             )}
