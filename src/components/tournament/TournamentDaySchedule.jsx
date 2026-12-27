@@ -51,7 +51,7 @@ export default function TournamentDaySchedule({
           Match day schedule
         </CardTitle>
         <CardDescription>
-          Drag a game into another session to play it at the same time as the games there.
+          Tap a game to select it, then tap the session you want it played in. Games in the same session are played at the same time.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
