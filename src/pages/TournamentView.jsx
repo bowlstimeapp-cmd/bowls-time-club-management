@@ -10,6 +10,7 @@ import { generateTournamentDrawPdf } from '@/lib/tournamentDrawPdf';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import TournamentBracket from '@/components/tournament/TournamentBracket';
+import TournamentDayScheduleView from '@/components/tournament/TournamentDayScheduleView';
 import { isAno } from '@/lib/tournamentAno';
 import { toast } from "sonner";
 
@@ -144,16 +145,25 @@ export default function TournamentView() {
 
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
           {tournament.bracket ? (
-            <TournamentBracket
-              bracket={tournament.bracket}
-              getMemberName={getMemberName}
-              onUpdateBracket={handleUpdateBracket}
-              editable={false}
-              scoringMode={true}
-              isAdmin={isAdmin}
-              userEmail={user?.email}
-              members={members}
-            />
+            <>
+              <TournamentBracket
+                bracket={tournament.bracket}
+                getMemberName={getMemberName}
+                onUpdateBracket={handleUpdateBracket}
+                editable={false}
+                scoringMode={true}
+                isAdmin={isAdmin}
+                userEmail={user?.email}
+                members={members}
+              />
+              {tournament.one_day_competition && (
+                <TournamentDayScheduleView
+                  bracket={tournament.bracket}
+                  schedule={tournament.schedule}
+                  getMemberName={getMemberName}
+                />
+              )}
+            </>
           ) : (
             <div className="text-center py-12 text-gray-500">
               Draw not yet generated
