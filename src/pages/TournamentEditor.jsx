@@ -52,6 +52,7 @@ export default function TournamentEditor() {
   const [drawMode, setDrawMode] = useState('random');
   const [schedule, setSchedule] = useState(null);
   const [oneDay, setOneDay] = useState(false);
+  const [bookingRinks, setBookingRinks] = useState(false);
   
   // Round robin states
   const [teamCount, setTeamCount] = useState(8);
@@ -377,6 +378,43 @@ export default function TournamentEditor() {
     }
   };
 
+  const handleBookRinks = async () => {
+    const currentSchedule = schedule || (bracket ? buildDaySchedule(bracket, defaultRinks, defaultStartTime, defaultMinutesPerRound) : null);
+    if (!tournamentId) { toast.error('Save the tournament first, then book the rinks'); return; }
+    if (!currentSchedule?.date) { toast.error('Choose the day of the competition first'); return; }
+
+    setBookingRinks(true);
+    try {
+      // Save the latest draw and schedule so the booking uses them
+      await updateMutation.mutateAsync({
+        id: tournamentId,
+        data: {
+          bracket,
+          schedule: currentSchedule,
+          one_day_competition: true,
+          comp_format: compFormat,
+          players: selectedPlayers,
+          player_teams: playerTeams,
+        },
+      });
+
+      const res = await base44.functions.invoke('bookTournamentRinks', { clubId, tournamentId });
+      const result = res?.data || {};
+      if (result.success) {
+        const count = result.bookings?.length || 0;
+        toast.success(`Booked ${count} rink${count === 1 ? '' : 's'} for the competition day`);
+      } else if (result.clashes?.length) {
+        toast.error(`Rink ${result.clashes.map((c) => c.rink).join(', ')} is already booked at that time`);
+      } else {
+        toast.error(result.error || 'Could not book the rinks');
+      }
+    } catch (err) {
+      toast.error(err?.message || 'Could not book the rinks');
+    } finally {
+      setBookingRinks(false);
+    }
+  };
+
   const isSaving = createMutation.isPending || updateMutation.isPending;
   const teamSize = FORMAT_SIZES[compFormat];
   const completedTeams = playerTeams.filter(t => t.length === teamSize);
@@ -634,6 +672,9 @@ export default function TournamentEditor() {
                         schedule={schedule || buildDaySchedule(bracket, defaultRinks, defaultStartTime, defaultMinutesPerRound)}
                         onChange={setSchedule}
                         getMemberName={getMemberName}
+                        tournamentId={tournamentId}
+                        onBookRinks={handleBookRinks}
+                        booking={bookingRinks}
                       />
                     )}
                   </>

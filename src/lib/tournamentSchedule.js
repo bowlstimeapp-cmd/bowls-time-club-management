@@ -35,7 +35,7 @@ export const buildRoundsWithSessions = (bracket, schedule) => {
     round.forEach((match, matchIndex) => {
       const rink = Math.min(assignments[match.id] || (matchIndex % rinks) + 1, rinks);
       if (!byRink[rink]) byRink[rink] = [];
-      byRink[rink].push(match);
+      byRink[rink].push({ match, matchIndex });
     });
 
     const rinkNumbers = Object.keys(byRink).map(Number).sort((a, b) => a - b);
@@ -46,7 +46,7 @@ export const buildRoundsWithSessions = (bracket, schedule) => {
       time: addMinutesToTime(cursor, sessionIndex * minutesPerRound),
       games: rinkNumbers
         .filter((rink) => byRink[rink][sessionIndex])
-        .map((rink) => ({ rink, match: byRink[rink][sessionIndex] })),
+        .map((rink) => ({ rink, ...byRink[rink][sessionIndex] })),
     })).filter((session) => session.games.length > 0);
 
     const roundStartTime = cursor;
@@ -59,4 +59,26 @@ export const buildRoundsWithSessions = (bracket, schedule) => {
       sessions,
     };
   });
+};
+
+// When the last game of the day finishes.
+export const scheduleEndTime = (bracket, schedule) => {
+  const rounds = buildRoundsWithSessions(bracket, schedule);
+  if (rounds.length === 0) return null;
+  const lastRound = rounds[rounds.length - 1];
+  const lastSession = lastRound.sessions[lastRound.sessions.length - 1];
+  if (!lastSession) return null;
+  return addMinutesToTime(lastSession.time, schedule?.minutes_per_round ?? 60);
+};
+
+// A game in round 2 onwards is fed by two games from the round before,
+// so an unfilled slot reads "Winner of game 1" / "Winner of game 2".
+export const matchVersusLabel = (match, roundIndex, matchIndex, getName) => {
+  const name = (entry) => (entry ? getName(entry) : null);
+  if (roundIndex === 0) {
+    return `${name(match.player1) || 'TBD'} vs ${name(match.player2) || 'TBD'}`;
+  }
+  const firstGame = matchIndex * 2 + 1;
+  const secondGame = matchIndex * 2 + 2;
+  return `${name(match.player1) || `Winner of game ${firstGame}`} vs ${name(match.player2) || `Winner of game ${secondGame}`}`;
 };

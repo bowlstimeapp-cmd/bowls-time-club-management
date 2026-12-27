@@ -11,13 +11,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { CalendarClock, Wand2 } from 'lucide-react';
-import { buildRoundsWithSessions, formatTime12h } from '@/lib/tournamentSchedule';
+import { CalendarClock, CalendarDays, Loader2, Wand2 } from 'lucide-react';
+import { buildRoundsWithSessions, formatTime12h, matchVersusLabel } from '@/lib/tournamentSchedule';
 
-export default function TournamentDaySchedule({ bracket, schedule, onChange, getMemberName }) {
+export default function TournamentDaySchedule({
+  bracket,
+  schedule,
+  onChange,
+  getMemberName,
+  tournamentId,
+  onBookRinks,
+  booking = false,
+}) {
   const rinks = schedule?.rinks_available || 4;
   const startTime = schedule?.start_time || '10:00';
   const minutesPerRound = schedule?.minutes_per_round ?? 60;
+  const date = schedule?.date || '';
   const rounds = buildRoundsWithSessions(bracket, schedule);
 
   const update = (changes) => onChange({ ...schedule, ...changes });
@@ -50,6 +59,19 @@ export default function TournamentDaySchedule({ bracket, schedule, onChange, get
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
+        <div>
+          <Label className="text-xs flex items-center gap-1.5 mb-1">
+            <CalendarDays className="w-3.5 h-3.5" />
+            Competition day
+          </Label>
+          <Input
+            type="date"
+            value={date}
+            onChange={(e) => update({ date: e.target.value })}
+            className="h-9 text-sm"
+          />
+        </div>
+
         <div className="grid grid-cols-3 gap-2">
           <div>
             <Label className="text-xs">Rinks</Label>
@@ -99,7 +121,7 @@ export default function TournamentDaySchedule({ bracket, schedule, onChange, get
                       </div>
                     )}
                     <div className="space-y-2">
-                      {session.games.map(({ rink, match }) => (
+                      {session.games.map(({ rink, match, matchIndex }) => (
                         <div key={match.id} className="flex items-center gap-2 border rounded-lg p-2">
                           <Select
                             value={String(rink)}
@@ -113,9 +135,7 @@ export default function TournamentDaySchedule({ bracket, schedule, onChange, get
                             </SelectContent>
                           </Select>
                           <span className="text-sm flex-1 min-w-0">
-                            {match.player1 ? getMemberName(match.player1) : 'TBD'}
-                            <span className="text-gray-400"> vs </span>
-                            {match.player2 ? getMemberName(match.player2) : 'TBD'}
+                            {matchVersusLabel(match, round.roundIndex, matchIndex, getMemberName)}
                           </span>
                         </div>
                       ))}
@@ -131,6 +151,24 @@ export default function TournamentDaySchedule({ bracket, schedule, onChange, get
           <Wand2 className="w-4 h-4 mr-2" />
           Spread games across rinks
         </Button>
+
+        <div className="border-t pt-3 space-y-2">
+          <Button
+            onClick={onBookRinks}
+            disabled={booking || !date || !tournamentId}
+            className="w-full bg-emerald-600 hover:bg-emerald-700"
+          >
+            {booking ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CalendarDays className="w-4 h-4 mr-2" />}
+            Book rinks for this day
+          </Button>
+          <p className="text-xs text-gray-500 text-center">
+            {!tournamentId
+              ? 'Save the tournament first, then book the rinks.'
+              : !date
+                ? 'Choose the competition day to book the rinks.'
+                : 'Books every rink used, from the first game to the last.'}
+          </p>
+        </div>
       </CardContent>
     </Card>
   );

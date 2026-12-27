@@ -2,11 +2,18 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { CalendarClock } from 'lucide-react';
-import { buildRoundsWithSessions, formatTime12h } from '@/lib/tournamentSchedule';
+import { buildRoundsWithSessions, formatTime12h, matchVersusLabel } from '@/lib/tournamentSchedule';
+
+const formatDate = (value) => {
+  if (!value) return null;
+  const date = new Date(`${value}T12:00:00`);
+  return date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+};
 
 export default function TournamentDayScheduleView({ bracket, schedule, getMemberName }) {
   const rounds = buildRoundsWithSessions(bracket, schedule);
   if (rounds.length === 0) return null;
+  const dateLabel = formatDate(schedule?.date);
 
   return (
     <Card className="mt-6">
@@ -16,7 +23,7 @@ export default function TournamentDayScheduleView({ bracket, schedule, getMember
           Match day schedule
         </CardTitle>
         <CardDescription>
-          All rounds are played on the day. Find your rink and session time.
+          {dateLabel ? `${dateLabel}. ` : ''}All rounds are played on the day. Find your rink and session time.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -35,13 +42,11 @@ export default function TournamentDayScheduleView({ bracket, schedule, getMember
                     </div>
                   )}
                   <div className="space-y-1.5">
-                    {session.games.map(({ rink, match }) => (
+                    {session.games.map(({ rink, match, matchIndex }) => (
                       <div key={match.id} className="flex items-start gap-2 text-sm">
                         <Badge variant="outline" className="shrink-0 text-xs">Rink {rink}</Badge>
                         <span className="min-w-0 text-gray-800">
-                          {match.player1 ? getMemberName(match.player1) : 'TBD'}
-                          <span className="text-gray-400"> vs </span>
-                          {match.player2 ? getMemberName(match.player2) : 'TBD'}
+                          {matchVersusLabel(match, round.roundIndex, matchIndex, getMemberName)}
                         </span>
                       </div>
                     ))}
