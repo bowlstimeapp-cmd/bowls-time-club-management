@@ -38,6 +38,11 @@
       ],
       "description": "Green the tournament is played on. Only used by clubs with both an indoor and an outdoor green"
     },
+    "one_day_competition": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true the knockout is played in one session and a match day schedule assigns each game to a rink"
+    },
     "players": {
       "type": "array",
       "description": "Array of player emails (for knockout tournaments)"
@@ -59,7 +64,7 @@
     },
     "schedule": {
       "type": "object",
-      "description": "Single-day match schedule for a knockout tournament: { rinks_available, start_time, minutes_per_round, rink_assignments: { match_id: rink } }",
+      "description": "Single-day match schedule for a one day knockout tournament: { rinks_available, start_time, minutes_per_round, rink_assignments: { match_id: rink } }",
       "default": {}
     },
     "teams": {

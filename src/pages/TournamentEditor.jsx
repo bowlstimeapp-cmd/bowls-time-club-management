@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { 
   ArrowLeft, 
@@ -50,6 +51,7 @@ export default function TournamentEditor() {
   const [bracket, setBracket] = useState(null);
   const [drawMode, setDrawMode] = useState('random');
   const [schedule, setSchedule] = useState(null);
+  const [oneDay, setOneDay] = useState(false);
   
   // Round robin states
   const [teamCount, setTeamCount] = useState(8);
@@ -107,6 +109,7 @@ export default function TournamentEditor() {
       setPlayerTeams(existingTournament.player_teams || []);
       setBracket(existingTournament.bracket || null);
       setSchedule(existingTournament.schedule || null);
+      setOneDay(existingTournament.one_day_competition || false);
       setTeams(existingTournament.teams || []);
       setRinksAvailable(existingTournament.rinks_available || 4);
       setNumGroups(existingTournament.num_groups || 2);
@@ -351,12 +354,13 @@ export default function TournamentEditor() {
       name: name.trim(),
       tournament_type: tournamentType,
       season: season || null,
+      one_day_competition: tournamentType === 'knockout' ? oneDay : false,
       ...(tournamentType === 'knockout' ? {
         comp_format: compFormat,
         players: selectedPlayers,
         player_teams: playerTeams,
         bracket,
-        schedule: bracket ? (schedule || buildDaySchedule(bracket, defaultRinks, defaultStartTime, defaultMinutesPerRound)) : null
+        schedule: oneDay && bracket ? (schedule || buildDaySchedule(bracket, defaultRinks, defaultStartTime, defaultMinutesPerRound)) : null
       } : {
         teams, rinks_available: rinksAvailable, num_groups: numGroups,
         teams_per_group: teamsPerGroup, qualifiers_per_group: qualifiersPerGroup,
@@ -422,6 +426,16 @@ export default function TournamentEditor() {
                       <option value="indoor">Indoor</option>
                       <option value="outdoor">Outdoor</option>
                     </select>
+                  </div>
+                )}
+
+                {tournamentType === 'knockout' && (
+                  <div className="flex items-start justify-between gap-3 rounded-lg border p-3">
+                    <div>
+                      <Label htmlFor="one-day" className="cursor-pointer">One day competition</Label>
+                      <p className="text-xs text-gray-500">Played in one session, with each game scheduled on a rink.</p>
+                    </div>
+                    <Switch id="one-day" checked={oneDay} onCheckedChange={setOneDay} />
                   </div>
                 )}
 
@@ -614,12 +628,14 @@ export default function TournamentEditor() {
                       isAdmin={true}
                       members={members}
                     />
-                    <TournamentDaySchedule
-                      bracket={bracket}
-                      schedule={schedule || buildDaySchedule(bracket, defaultRinks, defaultStartTime, defaultMinutesPerRound)}
-                      onChange={setSchedule}
-                      getMemberName={getMemberName}
-                    />
+                    {oneDay && (
+                      <TournamentDaySchedule
+                        bracket={bracket}
+                        schedule={schedule || buildDaySchedule(bracket, defaultRinks, defaultStartTime, defaultMinutesPerRound)}
+                        onChange={setSchedule}
+                        getMemberName={getMemberName}
+                      />
+                    )}
                   </>
                 ) : drawMode === 'random' ? (
                   <Card>
