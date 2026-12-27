@@ -28,6 +28,7 @@ export default function TournamentBracket({
   userEmail = null,
   scoringMode = false,
   members = [],
+  openDraw = false,
 }) {
   const [editingMatch, setEditingMatch] = useState(null);
   const [scoreInput, setScoreInput] = useState({ p1: '', p2: '' });
@@ -52,8 +53,8 @@ export default function TournamentBracket({
   };
 
   // Render an entry's parts; ANO parts are clickable (admin) to trigger replacement
-  const renderEntryParts = (entry, roundIndex, matchIndex, side) => {
-    if (!entry) return <span className="truncate text-xs text-gray-400">TBD</span>;
+  const renderEntryParts = (entry, roundIndex, matchIndex, side, placeholder = 'TBD') => {
+    if (!entry) return <span className="truncate text-xs text-gray-400">{placeholder}</span>;
     const parts = entry.split('|');
     return (
       <span className="flex items-center gap-0.5 flex-wrap min-w-0">
@@ -302,6 +303,8 @@ export default function TournamentBracket({
             {bracket.rounds.map((round, roundIndex) => {
               const roundName = getRoundName(roundIndex, bracket.rounds.length);
               const roundDate = bracket.round_dates?.[roundName];
+              const openDrawRound = openDraw && (roundName === 'Quarter-Finals' || roundName === 'Semi-Finals');
+              const slotPlaceholder = openDrawRound ? 'Open draw' : 'TBD';
 
               return (
                 <div key={roundIndex} className="flex flex-col gap-4">
@@ -323,6 +326,9 @@ export default function TournamentBracket({
                         Play by: {new Date(roundDate + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                       </p>
                     ) : null}
+                    {openDrawRound && (
+                      <p className="text-xs font-semibold text-amber-600 mt-1">Open draw</p>
+                    )}
                   </div>
 
                   <div
@@ -351,7 +357,7 @@ export default function TournamentBracket({
                                 !scoringMode && editable && match.player1 && "cursor-pointer hover:bg-emerald-50"
                               )}
                             >
-                              {renderEntryParts(match.player1, roundIndex, matchIndex, 'player1')}
+                              {renderEntryParts(match.player1, roundIndex, matchIndex, 'player1', slotPlaceholder)}
                               {!editing && (isPending || isAccepted) && match.player1_score != null && (
                                 <span className="font-bold text-gray-700 flex-shrink-0 ml-1">{match.player1_score}</span>
                               )}
@@ -393,7 +399,7 @@ export default function TournamentBracket({
                                 !scoringMode && editable && match.player2 && "cursor-pointer hover:bg-emerald-50"
                               )}
                             >
-                              {renderEntryParts(match.player2, roundIndex, matchIndex, 'player2')}
+                              {renderEntryParts(match.player2, roundIndex, matchIndex, 'player2', slotPlaceholder)}
                               {!editing && (isPending || isAccepted) && match.player2_score != null && (
                                 <span className="font-bold text-gray-700 flex-shrink-0 ml-1">{match.player2_score}</span>
                               )}

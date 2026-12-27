@@ -63,6 +63,11 @@ export function generateTournamentDrawPdf(tournament, clubName, getMemberName) {
     // Round R half-height = 34 * 2^R  px.
     const halfH = 34 * Math.pow(2, rIdx);
 
+    // Quarter finals and semi finals can be drawn openly from the players left in
+    const openDrawRound = !!tournament.open_draw_quarter_semi
+      && (roundName === 'Quarter-Final' || roundName === 'Semi-Final');
+    const slotPlaceholder = openDrawRound ? 'Open draw' : 'TBD';
+
     // Build slot items — two per match for all rounds (top player + bottom player)
     // Final is a special case: single trophy cell
     let slotsHtml = '';
@@ -98,7 +103,7 @@ export function generateTournamentDrawPdf(tournament, clubName, getMemberName) {
             const isBye = !player;
             const isWinner = !!match.winner && match.winner === player;
             const isLoser = !!match.winner && !isWinner && !!player;
-            return { name: name || 'TBD', isBye, isWinner, isLoser, score: hasScore ? score : null };
+            return { name: name || slotPlaceholder, isBye, isWinner, isLoser, score: hasScore ? score : null };
           }
         };
 

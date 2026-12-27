@@ -155,12 +155,14 @@ export default function TournamentView() {
                 isAdmin={isAdmin}
                 userEmail={user?.email}
                 members={members}
+                openDraw={tournament.open_draw_quarter_semi || false}
               />
               {tournament.one_day_competition && (
                 <TournamentDayScheduleView
                   bracket={tournament.bracket}
                   schedule={tournament.schedule}
                   getMemberName={getMemberName}
+                  openDraw={tournament.open_draw_quarter_semi || false}
                 />
               )}
             </>

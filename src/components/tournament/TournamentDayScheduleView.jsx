@@ -10,8 +10,8 @@ const formatDate = (value) => {
   return date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 };
 
-export default function TournamentDayScheduleView({ bracket, schedule, getMemberName }) {
-  const { sessions } = buildDaySessions(bracket, schedule);
+export default function TournamentDayScheduleView({ bracket, schedule, getMemberName, openDraw = false }) {
+  const { sessions } = buildDaySessions(bracket, schedule, openDraw);
   const played = sessions.filter((session) => session.games.length > 0);
   if (played.length === 0) return null;
   const dateLabel = formatDate(schedule?.date);
@@ -40,7 +40,7 @@ export default function TournamentDayScheduleView({ bracket, schedule, getMember
                   <Badge variant="outline" className="shrink-0 text-xs">Rink {game.rink}</Badge>
                   <span className="min-w-0 text-gray-800">
                     <span className="text-xs text-gray-500">{game.roundName}: </span>
-                    {matchVersusLabel(game.match, game.roundIndex, game.matchIndex, getMemberName)}
+                    {matchVersusLabel(game.match, game.roundIndex, game.matchIndex, getMemberName, game.openDraw)}
                   </span>
                 </div>
               ))}

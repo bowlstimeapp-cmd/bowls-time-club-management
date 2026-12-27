@@ -43,6 +43,11 @@
       "default": false,
       "description": "When true the knockout is played in one session and a match day schedule assigns each game to a rink"
     },
+    "open_draw_quarter_semi": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true the quarter finals and semi finals are drawn openly from the players left in, rather than following the bracket feeders. Shown as 'Open draw' on the draw, the match day schedule and rink bookings"
+    },
     "players": {
       "type": "array",
       "description": "Array of player emails (for knockout tournaments)"
@@ -64,7 +69,7 @@
     },
     "schedule": {
       "type": "object",
-      "description": "Single-day match schedule for a one day knockout tournament: { rinks_available, start_time, minutes_per_round, rink_assignments: { match_id: rink } }",
+      "description": "Single-day match schedule for a one day knockout tournament: { rinks_available, start_time, minutes_per_round, rink_assignments: { match_id: rink }, session_assignments: { match_id: session_index } }",
       "default": {}
     },
     "teams": {

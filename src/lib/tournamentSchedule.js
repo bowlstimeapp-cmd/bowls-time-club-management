@@ -19,16 +19,25 @@ export const formatTime12h = (time) => {
   return `${hour}:${String(mins).padStart(2, '0')}${suffix}`;
 };
 
+// Rounds that can be drawn openly instead of following the bracket feeders
+export const OPEN_DRAW_ROUND_NAMES = ['Quarter Finals', 'Semi Finals'];
+
+export const isOpenDrawRound = (roundName) => OPEN_DRAW_ROUND_NAMES.includes(roundName);
+
 // A game in round 2 onwards is fed by two games from the round before,
 // so an unfilled slot reads "Winner of game 1" / "Winner of game 2".
-export const matchVersusLabel = (match, roundIndex, matchIndex, getName) => {
+// An open draw round reads "Open draw" until its players are known.
+export const matchVersusLabel = (match, roundIndex, matchIndex, getName, openDraw = false) => {
   const name = (entry) => (entry ? getName(entry) : null);
+  const player1 = name(match.player1);
+  const player2 = name(match.player2);
+  if (openDraw && (!player1 || !player2)) return 'Open draw';
   if (roundIndex === 0) {
-    return `${name(match.player1) || 'TBD'} vs ${name(match.player2) || 'TBD'}`;
+    return `${player1 || 'TBD'} vs ${player2 || 'TBD'}`;
   }
   const firstGame = matchIndex * 2 + 1;
   const secondGame = matchIndex * 2 + 2;
-  return `${name(match.player1) || `Winner of game ${firstGame}`} vs ${name(match.player2) || `Winner of game ${secondGame}`}`;
+  return `${player1 || `Winner of game ${firstGame}`} vs ${player2 || `Winner of game ${secondGame}`}`;
 };
 
 /**
@@ -39,7 +48,7 @@ export const matchVersusLabel = (match, roundIndex, matchIndex, getName) => {
  * ({ matchId: slotIndex }) overrides that per game, so a round 2 game can be
  * dropped into an earlier session and played alongside round 1.
  */
-export const buildDaySessions = (bracket, schedule) => {
+export const buildDaySessions = (bracket, schedule, openDraw = false) => {
   const rounds = bracket?.rounds || [];
   const rinkCount = schedule?.rinks_available || 4;
   const startTime = schedule?.start_time || '10:00';
@@ -60,6 +69,8 @@ export const buildDaySessions = (bracket, schedule) => {
 
     const rinkNumbers = Object.keys(byRink).map(Number).sort((a, b) => a - b);
     const roundSessionCount = Math.max(1, ...rinkNumbers.map((rink) => byRink[rink].length));
+    const name = roundName(rounds.length, roundIndex);
+    const openDrawRound = openDraw && isOpenDrawRound(name);
 
     rinkNumbers.forEach((rink) => {
       byRink[rink].forEach((game, positionInRink) => {
@@ -67,7 +78,8 @@ export const buildDaySessions = (bracket, schedule) => {
         games.push({
           ...game,
           roundIndex,
-          roundName: roundName(rounds.length, roundIndex),
+          roundName: name,
+          openDraw: openDrawRound,
           slot: Number.isInteger(assigned) ? assigned : offset + positionInRink,
         });
       });

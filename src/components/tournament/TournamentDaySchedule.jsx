@@ -15,12 +15,13 @@ export default function TournamentDaySchedule({
   tournamentId,
   onBookRinks,
   booking = false,
+  openDraw = false,
 }) {
   const rinks = schedule?.rinks_available || 4;
   const startTime = schedule?.start_time || '10:00';
   const minutesPerRound = schedule?.minutes_per_round ?? 60;
   const date = schedule?.date || '';
-  const { sessions } = buildDaySessions(bracket, schedule);
+  const { sessions } = buildDaySessions(bracket, schedule, openDraw);
   const hasManualSessions = Object.keys(schedule?.session_assignments || {}).length > 0;
 
   const update = (changes) => onChange({ ...schedule, ...changes });

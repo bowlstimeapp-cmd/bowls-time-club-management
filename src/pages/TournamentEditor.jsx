@@ -52,6 +52,7 @@ export default function TournamentEditor() {
   const [drawMode, setDrawMode] = useState('random');
   const [schedule, setSchedule] = useState(null);
   const [oneDay, setOneDay] = useState(false);
+  const [openDrawQS, setOpenDrawQS] = useState(false);
   const [bookingRinks, setBookingRinks] = useState(false);
   
   // Round robin states
@@ -111,6 +112,7 @@ export default function TournamentEditor() {
       setBracket(existingTournament.bracket || null);
       setSchedule(existingTournament.schedule || null);
       setOneDay(existingTournament.one_day_competition || false);
+      setOpenDrawQS(existingTournament.open_draw_quarter_semi || false);
       setTeams(existingTournament.teams || []);
       setRinksAvailable(existingTournament.rinks_available || 4);
       setNumGroups(existingTournament.num_groups || 2);
@@ -356,6 +358,7 @@ export default function TournamentEditor() {
       tournament_type: tournamentType,
       season: season || null,
       one_day_competition: tournamentType === 'knockout' ? oneDay : false,
+      open_draw_quarter_semi: tournamentType === 'knockout' ? openDrawQS : false,
       ...(tournamentType === 'knockout' ? {
         comp_format: compFormat,
         players: selectedPlayers,
@@ -392,6 +395,7 @@ export default function TournamentEditor() {
           bracket,
           schedule: currentSchedule,
           one_day_competition: true,
+          open_draw_quarter_semi: openDrawQS,
           comp_format: compFormat,
           players: selectedPlayers,
           player_teams: playerTeams,
@@ -468,13 +472,22 @@ export default function TournamentEditor() {
                 )}
 
                 {tournamentType === 'knockout' && (
-                  <div className="flex items-start justify-between gap-3 rounded-lg border p-3">
-                    <div>
-                      <Label htmlFor="one-day" className="cursor-pointer">One day competition</Label>
-                      <p className="text-xs text-gray-500">Played in one session, with each game scheduled on a rink.</p>
+                  <>
+                    <div className="flex items-start justify-between gap-3 rounded-lg border p-3">
+                      <div>
+                        <Label htmlFor="one-day" className="cursor-pointer">One day competition</Label>
+                        <p className="text-xs text-gray-500">Played in one session, with each game scheduled on a rink.</p>
+                      </div>
+                      <Switch id="one-day" checked={oneDay} onCheckedChange={setOneDay} />
                     </div>
-                    <Switch id="one-day" checked={oneDay} onCheckedChange={setOneDay} />
-                  </div>
+                    <div className="flex items-start justify-between gap-3 rounded-lg border p-3">
+                      <div>
+                        <Label htmlFor="open-draw" className="cursor-pointer">Open draw for quarter finals and semi finals</Label>
+                        <p className="text-xs text-gray-500">These rounds are drawn openly from the players left in, instead of following the bracket.</p>
+                      </div>
+                      <Switch id="open-draw" checked={openDrawQS} onCheckedChange={setOpenDrawQS} />
+                    </div>
+                  </>
                 )}
 
                 {tournamentType === 'knockout' ? (
@@ -665,6 +678,7 @@ export default function TournamentEditor() {
                       editable={true}
                       isAdmin={true}
                       members={members}
+                      openDraw={openDrawQS}
                     />
                     {oneDay && (
                       <TournamentDaySchedule
@@ -675,6 +689,7 @@ export default function TournamentEditor() {
                         tournamentId={tournamentId}
                         onBookRinks={handleBookRinks}
                         booking={bookingRinks}
+                        openDraw={openDrawQS}
                       />
                     )}
                   </>

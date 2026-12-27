@@ -22,26 +22,34 @@ export function formatTime12h(time: string): string {
   return `${hour}:${String(mins).padStart(2, '0')}${suffix}`;
 }
 
+export const OPEN_DRAW_ROUND_NAMES = ['Quarter Finals', 'Semi Finals'];
+
+export const isOpenDrawRound = (name: string) => OPEN_DRAW_ROUND_NAMES.includes(name);
+
 export function matchVersusLabel(
   match: any,
   roundIndex: number,
   matchIndex: number,
   getName: (entry: string) => string,
+  openDraw = false,
 ): string {
   const name = (entry: any) => (entry ? getName(entry) : null);
+  const player1 = name(match.player1);
+  const player2 = name(match.player2);
+  if (openDraw && (!player1 || !player2)) return 'Open draw';
   if (roundIndex === 0) {
-    return `${name(match.player1) || 'TBD'} vs ${name(match.player2) || 'TBD'}`;
+    return `${player1 || 'TBD'} vs ${player2 || 'TBD'}`;
   }
   const firstGame = matchIndex * 2 + 1;
   const secondGame = matchIndex * 2 + 2;
-  return `${name(match.player1) || `Winner of game ${firstGame}`} vs ${name(match.player2) || `Winner of game ${secondGame}`}`;
+  return `${player1 || `Winner of game ${firstGame}`} vs ${player2 || `Winner of game ${secondGame}`}`;
 }
 
 /**
  * Lays every game out on the day's session slots, honouring the manual
  * `schedule.session_assignments` ({ matchId: slotIndex }) when present.
  */
-export function buildDaySessions(bracket: any, schedule: any) {
+export function buildDaySessions(bracket: any, schedule: any, openDraw = false) {
   const rounds = bracket?.rounds || [];
   const rinkCount = schedule?.rinks_available || 4;
   const startTime = schedule?.start_time || '10:00';
@@ -62,6 +70,8 @@ export function buildDaySessions(bracket: any, schedule: any) {
 
     const rinkNumbers = Object.keys(byRink).map(Number).sort((a, b) => a - b);
     const roundSessionCount = Math.max(1, ...rinkNumbers.map((rink) => byRink[rink].length));
+    const name = roundName(rounds.length, roundIndex);
+    const openDrawRound = openDraw && isOpenDrawRound(name);
 
     rinkNumbers.forEach((rink) => {
       byRink[rink].forEach((game, positionInRink) => {
@@ -69,7 +79,8 @@ export function buildDaySessions(bracket: any, schedule: any) {
         games.push({
           ...game,
           roundIndex,
-          roundName: roundName(rounds.length, roundIndex),
+          roundName: name,
+          openDraw: openDrawRound,
           slot: Number.isInteger(assigned) ? assigned : offset + positionInRink,
         });
       });

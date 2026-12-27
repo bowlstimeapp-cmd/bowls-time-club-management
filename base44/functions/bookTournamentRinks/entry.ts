@@ -49,7 +49,7 @@ export default async function (req) {
     const green = resolveGreen(club, tournament.season);
     const config = greenConfig(club, green);
 
-    const { sessions } = buildDaySessions(tournament.bracket, schedule);
+    const { sessions } = buildDaySessions(tournament.bracket, schedule, !!tournament.open_draw_quarter_semi);
     const rinks = [...new Set(sessions.flatMap((session) => session.games.map((game) => game.rink)))]
       .filter((rink) => rink >= 1 && rink <= config.rink_count)
       .sort((a, b) => a - b);
@@ -122,7 +122,7 @@ export default async function (req) {
       const parts = [`${tournament.name} (one day competition)`];
       sessions.forEach((session) => {
         session.games.filter((game) => game.rink === rink).forEach((game) => {
-          const label = matchVersusLabel(game.match, game.roundIndex, game.matchIndex, getName);
+          const label = matchVersusLabel(game.match, game.roundIndex, game.matchIndex, getName, game.openDraw);
           parts.push(`Session ${session.index + 1} (${formatTime12h(session.time)}): ${game.roundName} - ${label}`);
         });
       });
