@@ -24,6 +24,8 @@ import { useSearchParams, useNavigate, Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import TournamentBracket from '@/components/tournament/TournamentBracket';
 import PlayerTeamBuilder from '@/components/tournament/PlayerTeamBuilder';
+import ManualDrawBuilder from '@/components/tournament/ManualDrawBuilder';
+import { generateKnockoutBracket, buildBracketFromOrder } from '@/lib/bracketGenerator';
 import { isAno, createAnoInstance } from '@/lib/tournamentAno';
 import { isDualGreens } from '@/lib/rinkConfig';
 
@@ -45,6 +47,7 @@ export default function TournamentEditor() {
   const [selectedPlayers, setSelectedPlayers] = useState([]);
   const [playerTeams, setPlayerTeams] = useState([]);
   const [bracket, setBracket] = useState(null);
+  const [drawMode, setDrawMode] = useState('random');
   
   // Round robin states
   const [teamCount, setTeamCount] = useState(8);
@@ -216,68 +219,13 @@ export default function TournamentEditor() {
       return;
     }
 
-    const shuffled = [...entries].sort(() => Math.random() - 0.5);
-    const bracketSize = Math.pow(2, Math.ceil(Math.log2(shuffled.length)));
-    const byeCount = bracketSize - shuffled.length;
-    
-    const entriesWithByes = [...shuffled];
-    const byeInterval = shuffled.length > 0 ? Math.floor(bracketSize / (byeCount || 1)) : 0;
-    for (let i = 0; i < byeCount; i++) {
-      const position = Math.min((i + 1) * byeInterval - 1, entriesWithByes.length);
-      entriesWithByes.splice(position, 0, null);
-    }
-    
-    const rounds = [];
-    const firstRound = [];
-    for (let i = 0; i < bracketSize / 2; i++) {
-      const match = {
-        id: `r1_m${i}`,
-        player1: entriesWithByes[i * 2] || null,
-        player2: entriesWithByes[i * 2 + 1] || null,
-        winner: null
-      };
-      if (match.player1 && !match.player2) {
-        match.winner = match.player1;
-        match.is_walkover = true;
-        match.score_status = 'accepted';
-        match.player1_score = 1;
-        match.player2_score = 0;
-      } else if (!match.player1 && match.player2) {
-        match.winner = match.player2;
-        match.is_walkover = true;
-        match.score_status = 'accepted';
-        match.player1_score = 0;
-        match.player2_score = 1;
-      }
-      firstRound.push(match);
-    }
-    rounds.push(firstRound);
-    
-    let prevRoundSize = firstRound.length;
-    let roundNum = 2;
-    while (prevRoundSize > 1) {
-      const round = [];
-      for (let i = 0; i < prevRoundSize / 2; i++) {
-        round.push({ id: `r${roundNum}_m${i}`, player1: null, player2: null, winner: null });
-      }
-      rounds.push(round);
-      prevRoundSize = round.length;
-      roundNum++;
-    }
-
-    // Propagate bye (walkover) winners into the next round
-    if (rounds.length > 1) {
-      firstRound.forEach((match, i) => {
-        if (match.winner && match.is_walkover) {
-          const nextIdx = Math.floor(i / 2);
-          if (i % 2 === 0) rounds[1][nextIdx].player1 = match.winner;
-          else rounds[1][nextIdx].player2 = match.winner;
-        }
-      });
-    }
-    
-    setBracket({ rounds, players: shuffled });
+    setBracket(generateKnockoutBracket(entries));
     toast.success('Bracket generated!');
+  };
+
+  const buildManualDraw = (orderedSlots) => {
+    setBracket(buildBracketFromOrder(orderedSlots));
+    toast.success('Draw built!');
   };
 
   const randomizeGroups = () => {
@@ -531,15 +479,29 @@ export default function TournamentEditor() {
                       </div>
                     )}
 
-                    <Button
-                      onClick={generateBracket}
-                      variant="outline"
-                      className="w-full"
-                      disabled={compFormat === 'singles' ? selectedPlayers.length < 2 : completedTeams.length < 2}
-                    >
-                      <Shuffle className="w-4 h-4 mr-2" />
-                      Generate Draw
-                    </Button>
+                    <div>
+                      <Label>Draw Method</Label>
+                      <select
+                        value={drawMode}
+                        onChange={(e) => setDrawMode(e.target.value)}
+                        className="w-full h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm"
+                      >
+                        <option value="random">Random draw</option>
+                        <option value="manual">Manual draw</option>
+                      </select>
+                    </div>
+
+                    {drawMode === 'random' && (
+                      <Button
+                        onClick={generateBracket}
+                        variant="outline"
+                        className="w-full"
+                        disabled={compFormat === 'singles' ? selectedPlayers.length < 2 : completedTeams.length < 2}
+                      >
+                        <Shuffle className="w-4 h-4 mr-2" />
+                        Generate Draw
+                      </Button>
+                    )}
                   </>
                 ) : (
                   <>
@@ -611,7 +573,13 @@ export default function TournamentEditor() {
 
           <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }} className="lg:col-span-2">
             {tournamentType === 'knockout' ? (
-              bracket ? (
+              drawMode === 'manual' ? (
+                <ManualDrawBuilder
+                  entries={getDrawEntries()}
+                  getEntryName={getMemberName}
+                  onBuild={buildManualDraw}
+                />
+              ) : bracket ? (
                 <TournamentBracket
                   bracket={bracket}
                   getMemberName={getMemberName}

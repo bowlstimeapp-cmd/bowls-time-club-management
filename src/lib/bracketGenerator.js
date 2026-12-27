@@ -6,34 +6,26 @@
 const FORMAT_SIZES = { singles: 1, pairs: 2, triples: 3, fours: 4 };
 
 /**
- * Generate a knockout bracket from an array of entry strings.
- * For singles, entries are player emails.
- * For pairs/triples/fours, entries are "email1|email2|..." joined strings.
+ * Build a knockout bracket from an ordered list of first-round slots.
+ * Slot order runs down the draw: slots 0 and 1 meet in the first match, 2 and 3 in the
+ * next, and so on. An empty slot is a bye.
  *
- * @param {string[]} entries  - Array of entry identifiers
+ * @param {(string|null)[]} ordered - Ordered first-round slots
  * @returns {{ rounds: object[], players: string[] }} bracket
  */
-export function generateKnockoutBracket(entries) {
-  if (entries.length < 2) return null;
-
-  const shuffled = [...entries].sort(() => Math.random() - 0.5);
-  const bracketSize = Math.pow(2, Math.ceil(Math.log2(shuffled.length)));
-  const byeCount = bracketSize - shuffled.length;
-
-  const entriesWithByes = [...shuffled];
-  const byeInterval = shuffled.length > 0 ? Math.floor(bracketSize / (byeCount || 1)) : 0;
-  for (let i = 0; i < byeCount; i++) {
-    const position = Math.min((i + 1) * byeInterval - 1, entriesWithByes.length);
-    entriesWithByes.splice(position, 0, null);
-  }
+export function buildBracketFromOrder(ordered) {
+  const entries = ordered.filter(Boolean);
+  const bracketSize = Math.pow(2, Math.ceil(Math.log2(Math.max(entries.length, 2))));
+  const slots = [...ordered];
+  while (slots.length < bracketSize) slots.push(null);
 
   const rounds = [];
   const firstRound = [];
   for (let i = 0; i < bracketSize / 2; i++) {
     const match = {
       id: `r1_m${i}`,
-      player1: entriesWithByes[i * 2] || null,
-      player2: entriesWithByes[i * 2 + 1] || null,
+      player1: slots[i * 2] || null,
+      player2: slots[i * 2 + 1] || null,
       winner: null,
     };
     if (match.player1 && !match.player2) {
@@ -76,7 +68,33 @@ export function generateKnockoutBracket(entries) {
     });
   }
 
-  return { rounds, players: shuffled };
+  return { rounds, players: entries };
+}
+
+/**
+ * Generate a randomly drawn knockout bracket from an array of entry strings.
+ * For singles, entries are player emails.
+ * For pairs/triples/fours, entries are "email1|email2|..." joined strings.
+ *
+ * @param {string[]} entries  - Array of entry identifiers
+ * @returns {{ rounds: object[], players: string[] }} bracket
+ */
+export function generateKnockoutBracket(entries) {
+  if (entries.length < 2) return null;
+
+  const shuffled = [...entries].sort(() => Math.random() - 0.5);
+  const bracketSize = Math.pow(2, Math.ceil(Math.log2(shuffled.length)));
+  const byeCount = bracketSize - shuffled.length;
+
+  const entriesWithByes = [...shuffled];
+  const byeInterval = shuffled.length > 0 ? Math.floor(bracketSize / (byeCount || 1)) : 0;
+  for (let i = 0; i < byeCount; i++) {
+    const position = Math.min((i + 1) * byeInterval - 1, entriesWithByes.length);
+    entriesWithByes.splice(position, 0, null);
+  }
+
+  const bracket = buildBracketFromOrder(entriesWithByes);
+  return { ...bracket, players: shuffled };
 }
 
 /**
