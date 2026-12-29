@@ -118,6 +118,7 @@ export default function TournamentDaySchedule({
           sessions={sessions}
           rinkCount={rinks}
           getMemberName={getMemberName}
+          rounds={bracket?.rounds || []}
           onMoveGame={moveGame}
           onChangeRink={changeRink}
           onChangeSessionTime={changeSessionTime}
@@ -127,6 +128,7 @@ export default function TournamentDaySchedule({
           sessions={sessions}
           rinkCount={rinks}
           getMemberName={getMemberName}
+          rounds={bracket?.rounds || []}
           title="Match day schedule"
           dateLabel={dateLabel}
         />

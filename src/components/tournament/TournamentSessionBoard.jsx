@@ -16,6 +16,7 @@ export default function TournamentSessionBoard({
   sessions,
   rinkCount,
   getMemberName,
+  rounds = [],
   onMoveGame,
   onChangeRink,
   onChangeSessionTime,
@@ -123,7 +124,7 @@ export default function TournamentSessionBoard({
                     <div className="min-w-0 flex-1">
                       <div className="text-[11px] font-medium text-gray-500">{game.roundName}</div>
                       <div className="text-sm text-gray-900">
-                        {matchVersusLabel(game.match, game.roundIndex, game.matchIndex, getMemberName, game.openDraw)}
+                        {matchVersusLabel(game.match, game.roundIndex, game.matchIndex, getMemberName, game.openDraw, rounds)}
                       </div>
                     </div>
                   </div>

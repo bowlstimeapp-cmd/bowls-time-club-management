@@ -24,10 +24,15 @@ export const OPEN_DRAW_ROUND_NAMES = ['Quarter Finals', 'Semi Finals'];
 
 export const isOpenDrawRound = (roundName) => OPEN_DRAW_ROUND_NAMES.includes(roundName);
 
-// A game in round 2 onwards is fed by two games from the round before,
-// so an unfilled slot reads "Winner of game 1" / "Winner of game 2".
+// The player who came through a feeder game, once that game has a winner.
+const feederWinner = (rounds, roundIndex, feederMatchIndex) =>
+  rounds?.[roundIndex - 1]?.[feederMatchIndex]?.winner || null;
+
+// A game in round 2 onwards is fed by two games from the round before.
+// A decided feeder game shows the player who is through; an undecided one
+// reads "Winner of game 1" / "Winner of game 2".
 // An open draw round reads "Open draw" until its players are known.
-export const matchVersusLabel = (match, roundIndex, matchIndex, getName, openDraw = false) => {
+export const matchVersusLabel = (match, roundIndex, matchIndex, getName, openDraw = false, rounds = null) => {
   const name = (entry) => (entry ? getName(entry) : null);
   const player1 = name(match.player1);
   const player2 = name(match.player2);
@@ -35,9 +40,11 @@ export const matchVersusLabel = (match, roundIndex, matchIndex, getName, openDra
   if (roundIndex === 0) {
     return `${player1 || 'TBD'} vs ${player2 || 'TBD'}`;
   }
-  const firstGame = matchIndex * 2 + 1;
-  const secondGame = matchIndex * 2 + 2;
-  return `${player1 || `Winner of game ${firstGame}`} vs ${player2 || `Winner of game ${secondGame}`}`;
+  const firstGameIndex = matchIndex * 2;
+  const secondGameIndex = matchIndex * 2 + 1;
+  const through1 = name(feederWinner(rounds, roundIndex, firstGameIndex));
+  const through2 = name(feederWinner(rounds, roundIndex, secondGameIndex));
+  return `${player1 || through1 || `Winner of game ${firstGameIndex + 1}`} vs ${player2 || through2 || `Winner of game ${secondGameIndex + 1}`}`;
 };
 
 /**

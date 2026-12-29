@@ -22,6 +22,7 @@ export default function TournamentScheduleGrid({
   sessions = [],
   rinkCount = 4,
   getMemberName,
+  rounds = [],
   title,
   dateLabel,
 }) {
@@ -103,6 +104,7 @@ export default function TournamentScheduleGrid({
                     game.matchIndex,
                     getMemberName,
                     game.openDraw,
+                    rounds,
                   );
                   return (
                     <div

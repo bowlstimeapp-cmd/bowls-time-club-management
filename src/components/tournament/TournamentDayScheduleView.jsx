@@ -32,6 +32,7 @@ export default function TournamentDayScheduleView({ bracket, schedule, getMember
           sessions={sessions}
           rinkCount={schedule?.rinks_available || 4}
           getMemberName={getMemberName}
+          rounds={bracket?.rounds || []}
           title="Match day schedule"
           dateLabel={dateLabel}
         />
