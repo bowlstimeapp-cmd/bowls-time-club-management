@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Save, Loader2, Trophy, Calendar, Pencil } from 'lucide-react';
+import { ArrowLeft, Save, Loader2, Trophy, Calendar, Pencil, Maximize2 } from 'lucide-react';
 import { toast } from "sonner";
 import {
   Dialog,
@@ -27,6 +27,7 @@ import { format, parseISO, isToday } from 'date-fns';
 
 import scoringMatches from '@/components/scoring/scoringMatches';
 import useVenueScores from '@/components/scoring/useVenueScores';
+import LiveScoreboardFullscreen from '@/components/scoring/LiveScoreboardFullscreen';
 import { venueOf } from '@/components/scoring/venueScoreData';
 import { hasElevatedSelectorAccess, hasElevatedScorerAccess } from '@/lib/selectionAccess';
 
@@ -39,6 +40,7 @@ export default function LiveScoring() {
 
   const [user, setUser] = useState(null);
   const [editTeamOpen, setEditTeamOpen] = useState(false);
+  const [scoreboardOpen, setScoreboardOpen] = useState(false);
   const [editedSelections, setEditedSelections] = useState({});
   const [editedNames, setEditedNames] = useState({});
 
@@ -221,35 +223,45 @@ export default function LiveScoring() {
                 )}
               </div>
             </div>
-            {canEdit && (
-              <div className="hidden md:flex flex-wrap gap-2">
-                <Button
-                  onClick={handleSaveHome}
-                  disabled={isSaving || !matches.some(match => venueOf(match) === 'home')}
-                  className="min-h-[44px] bg-emerald-600 hover:bg-emerald-700"
-                >
-                  {isSaving ? (
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  ) : (
-                    <Save className="w-4 h-4 mr-2" />
-                  )}
-                  Save Home Scores
-                </Button>
-                <Button
-                  onClick={handleSaveAway}
-                  disabled={isSaving || !matches.some(match => venueOf(match) === 'away')}
-                  variant="outline"
-                  className="min-h-[44px] border-emerald-600 text-emerald-700 hover:bg-emerald-50"
-                >
-                  {isSaving ? (
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  ) : (
-                    <Save className="w-4 h-4 mr-2" />
-                  )}
-                  Save Away Scores
-                </Button>
-              </div>
-            )}
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setScoreboardOpen(true)}
+                className="min-h-[44px] border-emerald-600 text-emerald-700 hover:bg-emerald-50"
+              >
+                <Maximize2 className="w-4 h-4 mr-2" />
+                Full screen
+              </Button>
+              {canEdit && (
+                <div className="hidden md:flex flex-wrap gap-2">
+                  <Button
+                    onClick={handleSaveHome}
+                    disabled={isSaving || !matches.some(match => venueOf(match) === 'home')}
+                    className="min-h-[44px] bg-emerald-600 hover:bg-emerald-700"
+                  >
+                    {isSaving ? (
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    ) : (
+                      <Save className="w-4 h-4 mr-2" />
+                    )}
+                    Save Home Scores
+                  </Button>
+                  <Button
+                    onClick={handleSaveAway}
+                    disabled={isSaving || !matches.some(match => venueOf(match) === 'away')}
+                    variant="outline"
+                    className="min-h-[44px] border-emerald-600 text-emerald-700 hover:bg-emerald-50"
+                  >
+                    {isSaving ? (
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    ) : (
+                      <Save className="w-4 h-4 mr-2" />
+                    )}
+                    Save Away Scores
+                  </Button>
+                </div>
+              )}
+            </div>
           </div>
         </motion.div>
 
@@ -588,6 +600,22 @@ export default function LiveScoring() {
           </DialogContent>
         </Dialog>
       </div>
+
+      {scoreboardOpen && (
+        <LiveScoreboardFullscreen
+          title={`${club?.name || 'Your club'} vs ${opponentName}`}
+          subtitle={selection.match_name
+            || `${selection.competition} · ${format(parseISO(selection.match_date), 'd MMMM yyyy')}`}
+          clubName={club?.name || 'Your club'}
+          opponentName={opponentName}
+          matches={matches}
+          clubScores={clubScores}
+          oppositionScores={oppositionScores}
+          ends={ends}
+          isTopClub={isTopClub}
+          onClose={() => setScoreboardOpen(false)}
+        />
+      )}
     </div>
   );
 }
