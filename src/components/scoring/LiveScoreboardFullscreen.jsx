@@ -153,7 +153,28 @@ export default function LiveScoreboardFullscreen({
                 )}
               </div>
 
-              <div className="grid shrink-0 grid-cols-3 items-center gap-1 text-center">
+              {(clubSkip || oppSkip) && (
+                <div className="mt-1 grid shrink-0 grid-cols-2 items-start gap-2 border-b border-white/10 pb-1">
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold uppercase tracking-wide text-emerald-300/60 text-[clamp(0.4rem,1.1vh,0.6rem)]">
+                      Home skip
+                    </p>
+                    <p className="truncate font-bold leading-tight text-white text-[clamp(0.75rem,3vh,1.6rem)]">
+                      {clubSkip?.name || '–'}
+                    </p>
+                  </div>
+                  <div className="min-w-0 text-right">
+                    <p className="truncate font-semibold uppercase tracking-wide text-white/35 text-[clamp(0.4rem,1.1vh,0.6rem)]">
+                      Opp skip
+                    </p>
+                    <p className="truncate font-bold leading-tight text-white/70 text-[clamp(0.75rem,3vh,1.6rem)]">
+                      {oppSkip?.name || '–'}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid flex-1 min-h-0 grid-cols-3 items-center gap-1 text-center">
                 <p className={`font-bold leading-none tabular-nums text-[clamp(1.1rem,6vh,2.75rem)] ${oppVal > clubVal ? 'text-white/50' : 'text-white'}`}>
                   {num(clubScores[match.key])}
                 </p>
@@ -171,26 +192,6 @@ export default function LiveScoreboardFullscreen({
                 <span className="truncate">Opp</span>
               </div>
 
-              {(clubSkip || oppSkip) && (
-                <div className="mt-1 grid flex-1 min-h-0 grid-cols-2 items-center gap-2 overflow-hidden border-t border-white/10 pt-1">
-                  <div className="min-w-0">
-                    <p className="font-semibold uppercase tracking-wide text-emerald-300/60 text-[clamp(0.4rem,1.1vh,0.6rem)]">
-                      Skip
-                    </p>
-                    <p className="truncate font-bold leading-tight text-white text-[clamp(0.75rem,3vh,1.6rem)]">
-                      {clubSkip?.name || '–'}
-                    </p>
-                  </div>
-                  <div className="min-w-0 text-right">
-                    <p className="font-semibold uppercase tracking-wide text-white/35 text-[clamp(0.4rem,1.1vh,0.6rem)]">
-                      Skip
-                    </p>
-                    <p className="truncate font-bold leading-tight text-white/70 text-[clamp(0.75rem,3vh,1.6rem)]">
-                      {oppSkip?.name || '–'}
-                    </p>
-                  </div>
-                </div>
-              )}
             </div>
           );
         })}
