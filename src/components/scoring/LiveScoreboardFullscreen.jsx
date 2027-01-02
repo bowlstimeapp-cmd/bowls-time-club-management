@@ -20,6 +20,7 @@ export default function LiveScoreboardFullscreen({
   oppositionScores = {},
   ends = {},
   isTopClub = false,
+  playersByMatch = {},
   onClose,
 }) {
   const containerRef = useRef(null);
@@ -130,6 +131,9 @@ export default function LiveScoreboardFullscreen({
           const clubVal = parseInt(clubScores[match.key]) || 0;
           const oppVal = parseInt(oppositionScores[match.key]) || 0;
           const rinkName = isTopClub ? match.label : `Rink ${match.label}`;
+          const players = playersByMatch[match.key] || {};
+          const clubPlayers = players.club || [];
+          const oppPlayers = players.opposition || [];
           return (
             <div
               key={match.key}
@@ -146,7 +150,7 @@ export default function LiveScoreboardFullscreen({
                 )}
               </div>
 
-              <div className="grid flex-1 min-h-0 grid-cols-3 items-center gap-1 text-center">
+              <div className="grid shrink-0 grid-cols-3 items-center gap-1 text-center">
                 <p className={`font-bold leading-none tabular-nums text-[clamp(1.1rem,6vh,2.75rem)] ${oppVal > clubVal ? 'text-white/50' : 'text-white'}`}>
                   {num(clubScores[match.key])}
                 </p>
@@ -163,6 +167,37 @@ export default function LiveScoreboardFullscreen({
                 <span>Ends</span>
                 <span className="truncate">Opp</span>
               </div>
+
+              {(clubPlayers.length > 0 || oppPlayers.length > 0) && (
+                <div className="mt-1 grid flex-1 min-h-0 grid-cols-2 gap-1.5 overflow-hidden border-t border-white/10 pt-1">
+                  <div className="min-w-0 space-y-px">
+                    {clubPlayers.map((player) => (
+                      <p
+                        key={`club-${player.pos}`}
+                        className="truncate leading-tight text-white/85 text-[clamp(0.45rem,1.5vh,0.8rem)]"
+                      >
+                        <span className="mr-1 font-semibold text-emerald-300/70 text-[clamp(0.4rem,1.2vh,0.65rem)]">
+                          {player.pos}
+                        </span>
+                        {player.name}
+                      </p>
+                    ))}
+                  </div>
+                  <div className="min-w-0 space-y-px text-right">
+                    {oppPlayers.map((player) => (
+                      <p
+                        key={`opp-${player.pos}`}
+                        className="truncate leading-tight text-white/60 text-[clamp(0.45rem,1.5vh,0.8rem)]"
+                      >
+                        {player.name}
+                        <span className="ml-1 font-semibold text-white/35 text-[clamp(0.4rem,1.2vh,0.65rem)]">
+                          {player.pos}
+                        </span>
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}

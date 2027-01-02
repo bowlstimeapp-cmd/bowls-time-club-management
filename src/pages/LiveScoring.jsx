@@ -182,6 +182,19 @@ export default function LiveScoring() {
   const oppositionTotal = calculateTotal(oppositionScores);
   const totalEnds = calculateTotal(ends);
 
+  // Player names for the full screen scoreboard, per rink
+  const playersByMatch = {};
+  matches.forEach((match) => {
+    playersByMatch[match.key] = {
+      club: match.positionsList
+        .map((pos) => ({ pos, name: getMemberName(match.positions[pos], `${match.key}_${pos}`) }))
+        .filter((entry) => entry.name && entry.name !== 'TBD'),
+      opposition: match.positionsList
+        .map((pos) => ({ pos, name: oppositionPlayers[`${match.key}_${pos}`] }))
+        .filter((entry) => entry.name),
+    };
+  });
+
   if (!selection) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-emerald-50 flex items-center justify-center">
@@ -613,6 +626,7 @@ export default function LiveScoring() {
           oppositionScores={oppositionScores}
           ends={ends}
           isTopClub={isTopClub}
+          playersByMatch={playersByMatch}
           onClose={() => setScoreboardOpen(false)}
         />
       )}
