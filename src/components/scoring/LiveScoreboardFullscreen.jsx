@@ -134,6 +134,9 @@ export default function LiveScoreboardFullscreen({
           const players = playersByMatch[match.key] || {};
           const clubPlayers = players.club || [];
           const oppPlayers = players.opposition || [];
+          const skipOf = (list) => list.find((p) => /^skip$/i.test(p.pos)) || list[0];
+          const clubSkip = skipOf(clubPlayers);
+          const oppSkip = skipOf(oppPlayers);
           return (
             <div
               key={match.key}
@@ -168,33 +171,23 @@ export default function LiveScoreboardFullscreen({
                 <span className="truncate">Opp</span>
               </div>
 
-              {(clubPlayers.length > 0 || oppPlayers.length > 0) && (
-                <div className="mt-1 grid flex-1 min-h-0 grid-cols-2 gap-1.5 overflow-hidden border-t border-white/10 pt-1">
-                  <div className="min-w-0 space-y-px">
-                    {clubPlayers.map((player) => (
-                      <p
-                        key={`club-${player.pos}`}
-                        className="truncate leading-tight text-white/85 text-[clamp(0.45rem,1.5vh,0.8rem)]"
-                      >
-                        <span className="mr-1 font-semibold text-emerald-300/70 text-[clamp(0.4rem,1.2vh,0.65rem)]">
-                          {player.pos}
-                        </span>
-                        {player.name}
-                      </p>
-                    ))}
+              {(clubSkip || oppSkip) && (
+                <div className="mt-1 grid flex-1 min-h-0 grid-cols-2 items-center gap-2 overflow-hidden border-t border-white/10 pt-1">
+                  <div className="min-w-0">
+                    <p className="font-semibold uppercase tracking-wide text-emerald-300/60 text-[clamp(0.4rem,1.1vh,0.6rem)]">
+                      Skip
+                    </p>
+                    <p className="truncate font-bold leading-tight text-white text-[clamp(0.75rem,3vh,1.6rem)]">
+                      {clubSkip?.name || '–'}
+                    </p>
                   </div>
-                  <div className="min-w-0 space-y-px text-right">
-                    {oppPlayers.map((player) => (
-                      <p
-                        key={`opp-${player.pos}`}
-                        className="truncate leading-tight text-white/60 text-[clamp(0.45rem,1.5vh,0.8rem)]"
-                      >
-                        {player.name}
-                        <span className="ml-1 font-semibold text-white/35 text-[clamp(0.4rem,1.2vh,0.65rem)]">
-                          {player.pos}
-                        </span>
-                      </p>
-                    ))}
+                  <div className="min-w-0 text-right">
+                    <p className="font-semibold uppercase tracking-wide text-white/35 text-[clamp(0.4rem,1.1vh,0.6rem)]">
+                      Skip
+                    </p>
+                    <p className="truncate font-bold leading-tight text-white/70 text-[clamp(0.75rem,3vh,1.6rem)]">
+                      {oppSkip?.name || '–'}
+                    </p>
                   </div>
                 </div>
               )}
